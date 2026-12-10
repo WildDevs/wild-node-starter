@@ -178,7 +178,6 @@ async function pruneAdapters(keepHttp, keepDb) {
   // Adapter-specific conformance tests reference the removed adapter.
   if (keepDb !== 'sequelize') {
     await rm(path.join(ROOT, 'tests/integration/database-conformance.test.ts'), { force: true });
-    await rm(path.join(ROOT, 'tests/integration/dialects.test.ts'), { force: true });
   }
   if (keepDb !== 'kysely') {
     await rm(path.join(ROOT, 'tests/integration/kysely-conformance.test.ts'), { force: true });

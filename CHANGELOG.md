@@ -8,6 +8,10 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Kysely dialect coverage: the dialect conformance test now runs through the
+  database seam, so it validates either adapter; CI gained "dialect postgres
+  (kysely)" and "dialect mysql (kysely)" jobs that scaffold the profile and
+  test against real service containers.
 - Kysely adapter completed for the supported dialects: users and auth
   repositories (roles/permissions via joins, sessions, role assignment), the
   RBAC baseline seeder with argon2 dev admin, and the database composition
