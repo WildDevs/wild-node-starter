@@ -320,6 +320,23 @@ Express-Adapter, dann Prisma-, Kysely-, Drizzle- und TypeORM-Adapter.
 Jeder neue Adapter veröffentlicht ein neues Profil und erscheint in der
 README-Matrix. Kein Adapter wird versprochen, bevor seine Konformität läuft.
 
+## Umsetzungsstatus (v1.0.0, 2026-12-10)
+
+| Phase | Status | Anmerkung |
+| --- | --- | --- |
+| P0 Entscheidungen/ADRs | done | ADR-0001 bis 0008 |
+| P1 Kern | done | Ports, Config, Logger, Fehler, Health, Shutdown, Tests |
+| P2 Adapter und Users | done | Fastify, Sequelize (4 Dialekte), Wizard mit Profilen |
+| P3 RBAC | done | AUTH_MODE=session, argon2id, Sessions, Rollen, Permissions |
+| P4 CI- und PM-Matrix | teilweise | Dialektmatrix auf GitHub; pnpm-Matrix offen (v1.x) |
+| P5 Ops | done | Docker, Compose, CI für GitHub/GitLab/Gitea, Dependabot |
+| P6 Agent-Schicht | done | add-agent-kit.mjs mit Manifest und --check; CI-Drift-Job offen |
+| P7 Doku und Release | done | README, docs/, CHANGELOG, Tag v1.0.0; ZIP-Assets offen (v1.x) |
+
+Abweichungen zu den Gates: Das Setup fragt RBAC nicht separat ab, sondern
+über das Profil (auth-Feld). Die ZIP-Assets pro Profil und der
+CI-Drift-Check der Agent-Schicht sind bewusst auf v1.x verschoben.
+
 ## Entscheidungen (final)
 
 1. v1-Adapterscope: Fastify und Sequelize. Express, Prisma, Kysely, Drizzle

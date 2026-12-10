@@ -11,7 +11,16 @@
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -119,10 +128,11 @@ function main() {
     if (!existsSync(from)) continue;
     const to = path.join(ROOT, entry);
     cpSync(from, to, { recursive: true });
-    const list = readdirSync(from, { withFileTypes: true }).some((child) => child.isDirectory())
-      ? walk(from)
-      : [''];
-    for (const rel of list) files[rel === '' ? entry : `${entry}/${rel}`] = sha256(path.join(ROOT, entry, rel));
+    if (statSync(from).isDirectory()) {
+      for (const rel of walk(from)) files[`${entry}/${rel}`] = sha256(path.join(ROOT, entry, rel));
+    } else {
+      files[entry] = sha256(to);
+    }
   }
 
   const manifest = {

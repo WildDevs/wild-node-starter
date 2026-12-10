@@ -1,5 +1,8 @@
 # Wild Node Starter
 
+[![ci](https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Enterprise-grade Node.js starter: TypeScript strict, Fastify 5, Sequelize 6
 with SQLite, Postgres, MySQL and MariaDB, ports and adapters, problem+json,
 cookie sessions with RBAC, structured logging, tests, Docker and CI for

@@ -2,6 +2,25 @@
   "name": "wild-node-starter",
   "version": "1.0.0",
   "description": "Enterprise-grade Node.js starter: TypeScript, Fastify, Sequelize, ports and adapters.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WildDevs/wild-node-starter.git"
+  },
+  "homepage": "https://github.com/WildDevs/wild-node-starter#readme",
+  "bugs": {
+    "url": "https://github.com/WildDevs/wild-node-starter/issues"
+  },
+  "keywords": [
+    "nodejs",
+    "typescript",
+    "fastify",
+    "sequelize",
+    "template",
+    "starter-kit",
+    "rbac",
+    "ports-and-adapters",
+    "enterprise"
+  ],
   "license": "MIT",
   "type": "module",
   "engines": {
