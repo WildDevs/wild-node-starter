@@ -28,6 +28,13 @@ npm run test:coverage  # coverage gates: 80 lines, 80 functions, 80 statements, 
 Tests use in-memory SQLite. Dialect tests run only when `DATABASE_URL` is set
 (`npm run test:dialect`).
 
+Version bumps: `docs/openapi.json` embeds the package version. Run
+`npm run openapi` after bumping, otherwise `openapi:check` fails in CI.
+
+pnpm: native modules (argon2, esbuild, sqlite3) build only because
+`pnpm.onlyBuiltDependencies` lists them; extend that list when adding a
+dependency with an install script.
+
 ## Rules of the codebase
 
 - Features in `src/features/**` never import Fastify or Sequelize. Only
