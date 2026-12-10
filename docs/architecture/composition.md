@@ -43,7 +43,10 @@ services testable without a database.
 
 1. Only `src/adapters/**` and `src/compose.ts` may import Fastify or
    Sequelize. Features import core ports and their own types only.
-2. Adapters must pass the shared conformance suite (`tests/conformance`).
+2. Adapters must pass the shared conformance suites
+   (`tests/conformance`): every `DatabasePort` implementation runs
+   `tests/conformance/database.ts` unchanged, HTTP adapters run the route
+   integration tests through the composition seam.
 3. A profile (`profiles/*.json`) is the supported combination; profiles are
    validated by the CI matrix, not by documentation claims.
 4. The mount script rewrites `src/adapters/view/active.ts`, prunes unused

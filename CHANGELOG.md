@@ -8,6 +8,10 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Shared database conformance suite (`tests/conformance/database.ts`) covering
+  connect/ping, idempotent migrations, idempotent seeders and transaction
+  commit/rollback; the Sequelize adapter runs it in CI, future adapters must
+  pass it unchanged.
 - Express 5 HTTP adapter with AJV validation (coercion and formats), the same
   problem+json error model, request IDs and an `inject` that talks to a
   private listener. `src/adapters/http/active.ts` is the new seam; mount
