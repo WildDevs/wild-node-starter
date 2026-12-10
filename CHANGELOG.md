@@ -8,6 +8,11 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- TypeORM adapter: explicit-column entities (no decorator metadata needed),
+  users and auth repositories with role/permission joins, shared-DDL
+  migrations and seeders, transaction support, seam variant, profile
+  fastify-typeorm, CI job "typeorm profile" plus Postgres and MySQL dialect
+  jobs. TypeORM 1.x uses the better-sqlite3 driver.
 - Drizzle adapter completed for the supported dialects: users and auth
   repositories (SQL templates through the shared executor), MySQL/MariaDB
   transaction support, RBAC baseline seeding, seam variant, profile

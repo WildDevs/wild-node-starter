@@ -15,6 +15,8 @@
     "resolveJsonModule": true,
     "allowJs": true,
     "esModuleInterop": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "skipLibCheck": true,

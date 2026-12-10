@@ -18,7 +18,7 @@ const SKIP_FILES = new Set(['scripts/mount.mjs', 'scripts/setup.sh']);
 
 const VIEW_ENGINES = ['ejs', 'eta', 'twig', 'dot', 'jsx'];
 const HTTP_ADAPTERS = ['fastify', 'express'];
-const DB_ADAPTERS = ['sequelize', 'kysely', 'drizzle'];
+const DB_ADAPTERS = ['sequelize', 'kysely', 'drizzle', 'typeorm'];
 const DB_DEPENDENCIES = {
   sequelize: { dependencies: ['sequelize', 'sqlite3', 'umzug'], devDependencies: [] },
   kysely: {
@@ -29,9 +29,22 @@ const DB_DEPENDENCIES = {
     dependencies: ['drizzle-orm', 'better-sqlite3'],
     devDependencies: ['@types/better-sqlite3'],
   },
+  typeorm: {
+    dependencies: ['typeorm', 'reflect-metadata', 'better-sqlite3'],
+    devDependencies: ['@types/better-sqlite3'],
+  },
 };
 const ALL_DB_DEPENDENCIES = {
-  dependencies: ['sequelize', 'sqlite3', 'umzug', 'kysely', 'drizzle-orm', 'better-sqlite3'],
+  dependencies: [
+    'sequelize',
+    'sqlite3',
+    'umzug',
+    'kysely',
+    'drizzle-orm',
+    'typeorm',
+    'reflect-metadata',
+    'better-sqlite3',
+  ],
   devDependencies: ['@types/better-sqlite3'],
 };
 const HTTP_DEPENDENCIES = {
@@ -184,6 +197,7 @@ async function pruneAdapters(keepHttp, keepDb) {
     sequelize: ['database-conformance.test.ts'],
     kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
     drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts'],
+    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts'],
   };
   for (const [adapter, files] of Object.entries(adapterTests)) {
     if (adapter === keepDb) continue;
@@ -406,6 +420,30 @@ export interface ActiveDatabaseOptions {
   readonly environment: 'development' | 'test' | 'production';
 }
 `;
+
+  if (dbAdapter === 'typeorm') {
+    return `${header}
+import { TypeOrmDatabase } from './typeorm/index.js';
+import { TypeOrmAuthRepository } from './typeorm/repositories/auth.js';
+import { TypeOrmUsersRepository } from './typeorm/repositories/users.js';
+${types}
+export async function createActiveDatabase(
+  options: ActiveDatabaseOptions,
+): Promise<DatabaseBundle> {
+  const db = new TypeOrmDatabase({
+    config: options.config,
+    logger: options.logger,
+    environment: options.environment,
+  });
+  await db.connect();
+  return {
+    db,
+    users: new TypeOrmUsersRepository(db.dataSource),
+    auth: new TypeOrmAuthRepository(db.dataSource),
+  };
+}
+`;
+  }
 
   if (dbAdapter === 'drizzle') {
     return `${header}

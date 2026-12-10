@@ -1,0 +1,9 @@
+{
+  "name": "fastify-typeorm",
+  "http": "fastify",
+  "db": "typeorm",
+  "dialect": "sqlite",
+  "auth": "allow-all",
+  "views": "none",
+  "features": []
+}

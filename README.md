@@ -55,11 +55,13 @@ supported.
 | `express-sequelize` | Express 5 | Sequelize 6 | allow-all | none (combine with `--views`) |
 | `fastify-kysely` | Fastify 5 | Kysely 0.29 | allow-all | none (combine with `--views`) |
 | `fastify-drizzle` | Fastify 5 | Drizzle 0.45 | allow-all | none (combine with `--views`) |
+| `fastify-typeorm` | Fastify 5 | TypeORM 1.1 | allow-all | none (combine with `--views`) |
 
 Database adapters: Sequelize covers all four dialects; Kysely covers SQLite,
 Postgres and MySQL (MariaDB is rejected with a clear error until a driver
-integration lands). Drizzle covers SQLite, Postgres and MySQL. All adapters
-pass the shared conformance suite.
+integration lands). Drizzle covers SQLite, Postgres and MySQL; TypeORM covers
+SQLite, Postgres, MySQL and MariaDB. All adapters pass the shared conformance
+suite.
 
 ## Authentication
 
