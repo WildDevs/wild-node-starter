@@ -8,6 +8,11 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Kysely database adapter (Kysely 0.29, better-sqlite3/pg/mysql2) implementing
+  the DatabasePort for sqlite, postgres and mysql with explicit per-dialect
+  DDL, Kysely Migrator bookkeeping for migrations and seeders, and the shared
+  conformance suite; mariadb is rejected with a clear error until a driver
+  integration lands. Repositories and profile wiring follow in the next step.
 - Scaffolder renamed to `wild-node-starter` (bin `wild-node-starter`, optional
   `create` subcommand) and turned into a beginner wizard: HTTP framework,
   RBAC yes/no, HTML views yes/no plus engine with recommendations, dialect,
