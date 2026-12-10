@@ -65,6 +65,24 @@ jobs:
             (cd "/tmp/views-$engine" && npm install --no-audit --no-fund && npm run views:check)
           done
 
+  express:
+    name: express profile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - run: |
+          set -e
+          rm -rf /tmp/express-profile
+          node packages/create-wild-node/index.mjs --name "Express Profile" \
+            --slug express-profile --profile express-sequelize --views ejs \
+            --source . --target /tmp/express-profile --no-install
+          cd /tmp/express-profile
+          npm install --no-audit --no-fund
+          npm run ci
+
   postgres:
     name: dialect postgres
     runs-on: ubuntu-latest

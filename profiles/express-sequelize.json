@@ -1,0 +1,9 @@
+{
+  "name": "express-sequelize",
+  "http": "express",
+  "db": "sequelize",
+  "dialect": "sqlite",
+  "auth": "allow-all",
+  "views": "none",
+  "features": []
+}

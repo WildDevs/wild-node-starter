@@ -1,4 +1,4 @@
-import { createHttpServer } from './adapters/http/fastify/index.js';
+import { createActiveHttpServer } from './adapters/http/active.js';
 import type { ActiveView } from './adapters/view/active.js';
 import type { AuthPort } from './core/auth.js';
 import type { AppConfig } from './core/config/env.js';
@@ -64,7 +64,7 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
 export function createApp(dependencies: AppDependencies): App {
   const routes = buildRoutes(dependencies);
 
-  const server = createHttpServer({
+  const server = createActiveHttpServer({
     host: dependencies.config.host,
     port: dependencies.config.port,
     routes,

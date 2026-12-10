@@ -8,6 +8,11 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Express 5 HTTP adapter with AJV validation (coercion and formats), the same
+  problem+json error model, request IDs and an `inject` that talks to a
+  private listener. `src/adapters/http/active.ts` is the new seam; mount
+  rewrites it, prunes the other adapter and its dependencies, and the CI job
+  "express profile" scaffolds the profile and runs the full suite on Express.
 - Optional view layer: `ViewPort` plus adapters for ejs, eta, twig, doT and
   JSX (preact). Mount time selection via `--views <engine>` or the five new
   profiles; the demo site renders `/` and `/about` with header and footer

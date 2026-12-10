@@ -41,10 +41,12 @@ The API listens on `http://127.0.0.1:3000`. `GET /healthz` reports liveness,
 A profile picks the adapters and the auth mode. Only profiles that pass CI are
 supported.
 
-| Profile | HTTP | Database | Auth |
-| --- | --- | --- | --- |
-| `fastify-sequelize` | Fastify 5 | Sequelize 6 | allow-all |
-| `fastify-sequelize-rbac` | Fastify 5 | Sequelize 6 | session + RBAC |
+| Profile | HTTP | Database | Auth | Views |
+| --- | --- | --- | --- | --- |
+| `fastify-sequelize` | Fastify 5 | Sequelize 6 | allow-all | none |
+| `fastify-sequelize-rbac` | Fastify 5 | Sequelize 6 | session + RBAC | none |
+| `fastify-sequelize-<engine>` | Fastify 5 | Sequelize 6 | allow-all | ejs, eta, twig, dot or jsx |
+| `express-sequelize` | Express 5 | Sequelize 6 | allow-all | none (combine with `--views`) |
 
 ## Authentication
 
