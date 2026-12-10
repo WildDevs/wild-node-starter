@@ -6,6 +6,8 @@ import {
 import { parseCookies, serializeCookie, sessionCookieName } from '../../core/cookies.js';
 import { defineRoute, type RouteDefinition } from '../../core/ports/http.js';
 import type { RateLimitOptions } from '../../core/security.js';
+import type { AuditService } from '../audit/service.js';
+import { requestAuditMeta } from '../audit/request-meta.js';
 import {
   CSRF_COOKIE,
   csrfForSession,
@@ -35,6 +37,7 @@ export function authRoutes(deps: {
   readonly sessionTtlHours: number;
   readonly loginRateLimit: RateLimitOptions;
   readonly csrfSecret: string;
+  readonly audit?: AuditService;
 }): RouteDefinition[] {
   const cookie = sessionCookieName();
 
@@ -65,8 +68,27 @@ export function authRoutes(deps: {
       schema: { body: loginBodySchema },
       rateLimit: deps.loginRateLimit,
       handler: async (request) => {
-        const result = await deps.service.login(request.body.email, request.body.password);
+        let result;
+        try {
+          result = await deps.service.login(request.body.email, request.body.password);
+        } catch (error) {
+          await deps.audit?.record({
+            actorType: 'anonymous',
+            action: 'auth.login',
+            outcome: 'failure',
+            reason: 'invalid credentials',
+            ...requestAuditMeta(request),
+          });
+          throw error;
+        }
         const csrfToken = csrfForSession(deps.csrfSecret, result.token);
+        await deps.audit?.record({
+          actorId: result.principal.id,
+          actorType: 'user',
+          action: 'auth.login',
+          outcome: 'success',
+          ...requestAuditMeta(request),
+        });
         return {
           status: 200,
           headers: {
@@ -101,8 +123,16 @@ export function authRoutes(deps: {
       method: 'DELETE',
       path: '/api/v1/auth/session',
       handler: async (request) => {
+        const principal = await deps.auth.authenticate(request);
         const token = parseCookies(request.headers.cookie)[cookie];
         if (token !== undefined) await deps.service.logout(token);
+        await deps.audit?.record({
+          actorId: principal?.id ?? null,
+          actorType: principal === null ? 'anonymous' : 'user',
+          action: 'auth.logout',
+          outcome: 'success',
+          ...requestAuditMeta(request),
+        });
         return {
           status: 204,
           headers: {

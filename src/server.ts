@@ -7,6 +7,7 @@ import { createAllowAllAuth, type AuthPort } from './core/auth.js';
 import { ConfigError, loadConfig } from './core/config/env.js';
 import { createLogger } from './core/logger.js';
 import { createAuthService, type AuthService } from './features/auth/service.js';
+import { createAuditService } from './features/audit/service.js';
 
 /**
  * Process entry point: config, logger, database, auth wiring, composition,
@@ -17,7 +18,7 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger({ level: config.logLevel, environment: config.environment });
 
-  const { db, users, auth: authRepository } = await createActiveDatabase({
+  const { db, users, auth: authRepository, audit: auditRepository } = await createActiveDatabase({
     config: config.database,
     logger,
     environment: config.environment,
@@ -37,7 +38,19 @@ async function main(): Promise<void> {
   }
 
   const view = createActiveViewEngine({ viewsDir: config.viewsDir });
-  const app = createApp({ config, logger, db, users, auth, authService, view });
+  const audit = auditRepository === undefined
+    ? undefined
+    : createAuditService({ repository: auditRepository, secret: config.auditSecret, logger });
+  const app = createApp({
+    config,
+    logger,
+    db,
+    users,
+    auth,
+    authService,
+    view,
+    ...(audit === undefined ? {} : { audit }),
+  });
   await app.server.start();
 
   logger.info(

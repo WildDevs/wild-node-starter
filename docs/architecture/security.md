@@ -67,6 +67,29 @@ session-bound tokens validate on every worker. Token comparison is
 constant-time, and the CSRF cookie is HttpOnly with `SameSite=Lax`; browsers
 never need to read it because the token is delivered in the response body.
 
+## Audit trail
+
+Security- and data-relevant actions append to `audit_events`; there is no
+update or delete path in the application. Each row stores actor, actor type,
+action, target, outcome, reason, request id, IP, user agent and JSON metadata,
+plus an `integrity_hash`: HMAC-SHA256 over the canonical event payload keyed
+with `AUDIT_SECRET` (falls back to `CSRF_SECRET`). A modified row no longer
+matches its hash; ordering/tamper-evidence across deletions requires shipping
+the events to an append-only sink, which the JSON log stream supports.
+
+Current events: `auth.login` (success and failure), `auth.logout`,
+`user.created`, `authz.denied` and `audit.read`. Audit reads stay outside the
+returned page so the response cannot include itself. The read API is
+`GET /api/v1/audit` with filters (`action`, `actorId`, `targetType`,
+`targetId`, `outcome`, `from`, `to`) and pagination; it requires
+`roles:manage` until the dedicated `audit:read` permission arrives with RBAC
+management.
+
+Audit writes are awaited but fail open: a repository error is logged and the
+business action continues. Alert on `failed to append audit event`. Events
+cover the audit store; transactional outbox semantics and hash chaining are
+the next hardening steps.
+
 ## Rate limits and timeouts
 
 A global in-memory limit applies per client IP (`RATE_LIMIT_MAX` per

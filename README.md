@@ -77,6 +77,9 @@ shared by both HTTP adapters:
   challenge before login, session-bound token afterwards, `Sec-Fetch-Site`
   rejection, `CSRF_SECRET` required in production
 - global rate limit plus a tighter login limit (429 as problem+json)
+- append-only audit trail (`audit_events`) for logins, failures, user creation,
+  authorization denials and audit reads, with HMAC integrity hashes and a
+  paginated admin API at `GET /api/v1/audit`
 - configurable `TRUST_PROXY` and `REQUEST_TIMEOUT_MS`
 - HttpOnly/SameSite=Lax session cookies, SHA-256 token hashes, argon2id
 

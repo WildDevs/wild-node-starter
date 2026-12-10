@@ -8,6 +8,12 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Audit trail foundation: append-only `audit_events` (migration 003, Sequelize
+  profile), AuditPort/AuditRepository, AuditService with canonical HMAC
+  integrity hashes, events for auth.login success/failure, auth.logout,
+  user.created, authz.denied and audit.read, plus a paginated admin API under
+  /api/v1/audit (roles:manage). Storage for Kysely, Drizzle, TypeORM and
+  Prisma follows in the next commits.
 - Security baseline shared by Fastify and Express: helmet headers with an
   enforced strict CSP (script-src 'none', no inline styles or scripts) and
   production HSTS, CORS allowlist, cross-origin guard, signed CSRF challenge

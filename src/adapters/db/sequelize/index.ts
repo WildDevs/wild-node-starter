@@ -18,6 +18,7 @@ import {
   type SessionModel,
 } from './models/rbac.js';
 import { defineUserModel, type UserModelStatic } from './models/user.js';
+import { defineAuditModel, type AuditEventModel } from './models/audit.js';
 import { migrations } from './migrations/index.js';
 import type { MigrationContext } from './migrations/types.js';
 import { seeders } from './seeders/index.js';
@@ -43,6 +44,7 @@ export class SequelizeDatabase implements DatabasePort {
   private roleModelInstance: RoleModel | undefined;
   private permissionModelInstance: PermissionModel | undefined;
   private sessionModelInstance: SessionModel | undefined;
+  private auditModelInstance: AuditEventModel | undefined;
 
   constructor(options: SequelizeDatabaseOptions) {
     this.dialect = options.config.dialect;
@@ -101,6 +103,13 @@ export class SequelizeDatabase implements DatabasePort {
     return this.sequelize.getQueryInterface();
   }
 
+  get auditModel(): AuditEventModel {
+    if (this.auditModelInstance === undefined) {
+      throw new Error('database is not connected');
+    }
+    return this.auditModelInstance;
+  }
+
   get native(): Sequelize {
     return this.sequelize;
   }
@@ -118,6 +127,7 @@ export class SequelizeDatabase implements DatabasePort {
     this.roleModelInstance = rbac.role;
     this.permissionModelInstance = rbac.permission;
     this.sessionModelInstance = rbac.session;
+    this.auditModelInstance = defineAuditModel(this.sequelize);
   }
 
   async close(): Promise<void> {

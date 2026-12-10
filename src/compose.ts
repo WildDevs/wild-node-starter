@@ -7,6 +7,8 @@ import { healthRoutes } from './core/health.js';
 import type { DatabasePort } from './core/ports/db.js';
 import type { HttpServer, RouteDefinition } from './core/ports/http.js';
 import { securityOptions } from './core/security.js';
+import { auditRoutes } from './features/audit/routes.js';
+import type { AuditService } from './features/audit/service.js';
 import { authRoutes } from './features/auth/routes.js';
 import type { AuthService } from './features/auth/service.js';
 import { pagesRoutes } from './features/pages/routes.js';
@@ -26,6 +28,7 @@ export interface AppDependencies {
   readonly users: UsersRepository;
   readonly auth: AuthPort;
   readonly authService?: AuthService | undefined;
+  readonly audit?: AuditService | undefined;
   readonly view?: ActiveView | undefined;
   readonly version?: string;
 }
@@ -43,7 +46,11 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
 
   return [
     ...healthRoutes({ db: dependencies.db, version: dependencies.version ?? '0.1.0' }),
-    ...usersRoutes({ service: usersService, auth: dependencies.auth }),
+    ...usersRoutes({
+      service: usersService,
+      auth: dependencies.auth,
+      ...(dependencies.audit === undefined ? {} : { audit: dependencies.audit }),
+    }),
     ...(dependencies.view === undefined
       ? []
       : pagesRoutes({
@@ -60,7 +67,11 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
           sessionTtlHours: dependencies.config.sessionTtlHours,
           loginRateLimit: securityOptions(dependencies.config).loginRateLimit,
           csrfSecret: dependencies.config.csrfSecret,
+          ...(dependencies.audit === undefined ? {} : { audit: dependencies.audit }),
         })),
+    ...(dependencies.audit === undefined
+      ? []
+      : auditRoutes({ service: dependencies.audit, auth: dependencies.auth })),
   ];
 }
 

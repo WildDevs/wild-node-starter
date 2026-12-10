@@ -7,9 +7,11 @@ import { createAllowAllAuth, type AuthPort } from '../../src/core/auth.js';
 import { loadConfig, type AppConfig } from '../../src/core/config/env.js';
 import { createLogger } from '../../src/core/logger.js';
 import type { DatabasePort } from '../../src/core/ports/db.js';
+import type { AuditRepository } from '../../src/core/ports/audit.js';
 import type { HttpServer } from '../../src/core/ports/http.js';
 import type { AuthRepository } from '../../src/features/auth/auth.repository.js';
 import { createAuthService, type AuthService } from '../../src/features/auth/service.js';
+import { createAuditService } from '../../src/features/audit/service.js';
 import type { UsersRepository } from '../../src/features/users/users.repository.js';
 
 export interface TestApp {
@@ -19,6 +21,7 @@ export interface TestApp {
   readonly users: UsersRepository;
   readonly authRepository: AuthRepository;
   readonly authService: AuthService | undefined;
+  readonly auditRepository: AuditRepository | undefined;
   readonly hasher: Argon2PasswordHasher;
 }
 
@@ -47,12 +50,16 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   });
 
   const logger = createLogger({ level: 'silent', environment: 'test' });
-  const { db, users, auth: authRepository } = await createActiveDatabase({
+  const { db, users, auth: authRepository, audit: auditRepository } = await createActiveDatabase({
     config: config.database,
     logger,
     environment: 'test',
   });
   await db.migrate();
+
+  const audit = auditRepository === undefined
+    ? undefined
+    : createAuditService({ repository: auditRepository, secret: config.auditSecret, logger });
 
   const hasher = new Argon2PasswordHasher();
 
@@ -76,8 +83,18 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     users,
     auth,
     authService,
+    ...(audit === undefined ? {} : { audit }),
     ...(options.view === undefined ? {} : { view: options.view }),
   });
 
-  return { config, db, server: app.server, users, authRepository, authService, hasher };
+  return {
+    config,
+    db,
+    server: app.server,
+    users,
+    authRepository,
+    authService,
+    auditRepository,
+    hasher,
+  };
 }

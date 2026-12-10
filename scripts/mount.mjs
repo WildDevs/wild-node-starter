@@ -214,11 +214,11 @@ async function pruneAdapters(keepHttp, keepDb) {
 
   // Adapter-specific conformance tests reference the removed adapter.
   const adapterTests = {
-    sequelize: ['database-conformance.test.ts'],
-    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
-    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts'],
-    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts'],
-    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts'],
+    sequelize: ['database-conformance.test.ts', 'audit.test.ts'],
+    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts', 'audit.test.ts'],
+    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts', 'audit.test.ts'],
+    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts', 'audit.test.ts'],
+    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts', 'audit.test.ts'],
   };
   for (const [adapter, files] of Object.entries(adapterTests)) {
     if (adapter === keepDb) continue;
@@ -543,6 +543,7 @@ export async function createActiveDatabase(
   return `${header}
 import { SequelizeDatabase } from './sequelize/index.js';
 import { SequelizeAuthRepository } from './sequelize/repositories/auth.js';
+import { SequelizeAuditRepository } from './sequelize/repositories/audit.js';
 import { SequelizeUsersRepository } from './sequelize/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -565,6 +566,7 @@ export async function createActiveDatabase(
       sessionModel: db.sessionModel,
       queryInterface: db.queryInterface,
     }),
+    audit: new SequelizeAuditRepository(db.auditModel),
   };
 }
 `;
