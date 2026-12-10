@@ -3,7 +3,7 @@ import type { ActiveView } from './adapters/view/active.js';
 import type { AuthPort } from './core/auth.js';
 import type { AppConfig } from './core/config/env.js';
 import type { Logger } from './core/logger.js';
-import { createMetricsRegistry } from './core/metrics.js';
+import { createMetrics, instrumentRoutes } from './core/metrics.js';
 import { healthRoutes } from './core/health.js';
 import type { DatabasePort } from './core/ports/db.js';
 import type { HttpServer, RouteDefinition } from './core/ports/http.js';
@@ -47,7 +47,7 @@ export interface App {
  * Route table, separated from the server so tooling (OpenAPI generation) can
  * inspect the API surface without starting a listener.
  */
-export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
+export function buildRoutes(dependencies: AppDependencies): readonly RouteDefinition[] {
   const usersService = createUsersService(dependencies.users, dependencies.logger);
   const rbacService =
     dependencies.rbac === undefined
@@ -59,11 +59,12 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
           ...(dependencies.audit === undefined ? {} : { audit: dependencies.audit }),
         });
 
-  return [
+  const metrics = createMetrics();
+  const routes: RouteDefinition[] = [
     ...(dependencies.config.metricsToken === undefined
       ? []
       : metricsRoutes({
-          registry: createMetricsRegistry(),
+          registry: metrics.registry,
           token: dependencies.config.metricsToken,
         })),
     ...healthRoutes({ db: dependencies.db, version: dependencies.version ?? '0.1.0' }),
@@ -95,6 +96,7 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
       : auditRoutes({ service: dependencies.audit, auth: dependencies.auth })),
     ...(rbacService === undefined ? [] : rbacRoutes({ service: rbacService, auth: dependencies.auth })),
   ];
+  return instrumentRoutes(routes, metrics);
 }
 
 export function createApp(dependencies: AppDependencies): App {

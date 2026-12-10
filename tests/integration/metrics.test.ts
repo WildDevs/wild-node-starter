@@ -41,6 +41,15 @@ describe('metrics endpoint', () => {
       expect(allowed.status).toBe(200);
       expect(allowed.headers['content-type']).toContain('text/plain');
       expect(allowed.body).toContain('wild_node_');
+
+      await app.server.inject({ method: 'GET', url: '/healthz' });
+      const withRequest = await app.server.inject({
+        method: 'GET',
+        url: '/metrics',
+        headers: { authorization: `Bearer ${TOKEN}` },
+      });
+      expect(withRequest.body).toContain('wild_node_http_requests_total');
+      expect(withRequest.body).toContain('route="/healthz"');
     } finally {
       await app.db.close();
     }
