@@ -1,0 +1,55 @@
+{
+  "name": "wild-node-starter",
+  "version": "0.1.0",
+  "description": "Enterprise-grade Node.js starter: TypeScript, Fastify, Sequelize, ports and adapters.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "allowScripts": {
+    "sqlite3@6.0.1": true,
+    "esbuild@0.28.2": true
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "db:migrate": "tsx src/scripts/migrate.ts",
+    "db:seed": "tsx src/scripts/seed.ts",
+    "db:migrate:prod": "node dist/scripts/migrate.js",
+    "db:seed:prod": "node dist/scripts/seed.js",
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "0.34.52",
+    "fastify": "5.12.8",
+    "mysql2": "3.26.6",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "sequelize": "6.37.8",
+    "sqlite3": "6.0.1",
+    "umzug": "3.8.3",
+    "uuidv7": "1.2.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "pino-pretty": "13.2.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

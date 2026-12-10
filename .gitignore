@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# The template commits no lockfile; the adopting project owns its lockfile
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+
+# Environment files (never commit real values)
+.env
+.env.*
+!.env.example
+
+# Runtime state
+data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+logs/
+*.log
+
+# Editors and OS
+.idea/
+.DS_Store
+Thumbs.db

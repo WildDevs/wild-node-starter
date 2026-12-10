@@ -1,0 +1,7 @@
+{
+  "name": "fastify-sequelize",
+  "http": "fastify",
+  "db": "sequelize",
+  "dialect": "sqlite",
+  "features": []
+}
