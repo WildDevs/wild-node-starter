@@ -15,7 +15,7 @@ jobs:
         node: ['24', '26']
         pm: [npm, pnpm]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -56,7 +56,7 @@ jobs:
     name: view engines
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -75,7 +75,7 @@ jobs:
     name: express profile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -97,7 +97,7 @@ jobs:
       matrix:
         db: [kysely, drizzle, typeorm, prisma]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -116,7 +116,7 @@ jobs:
     name: kysely profile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -148,7 +148,7 @@ jobs:
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -174,7 +174,7 @@ jobs:
       DATABASE_DIALECT: mysql
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -200,7 +200,7 @@ jobs:
       DATABASE_DIALECT: mariadb
       DATABASE_URL: mariadb://app:app@127.0.0.1:3306/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -225,7 +225,7 @@ jobs:
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -259,7 +259,7 @@ jobs:
       DATABASE_DIALECT: mysql
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -278,7 +278,7 @@ jobs:
     name: drizzle profile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -310,7 +310,7 @@ jobs:
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -344,7 +344,7 @@ jobs:
       DATABASE_DIALECT: mysql
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -363,7 +363,7 @@ jobs:
     name: typeorm profile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -395,7 +395,7 @@ jobs:
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -429,7 +429,7 @@ jobs:
       DATABASE_DIALECT: mysql
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -448,7 +448,7 @@ jobs:
     name: prisma profile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -480,7 +480,7 @@ jobs:
       DATABASE_DIALECT: postgres
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -515,7 +515,7 @@ jobs:
       DATABASE_DIALECT: mysql
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -539,7 +539,7 @@ jobs:
       SQLITE_PATH: './data/pm2.sqlite'
       AUTH_MODE: allow-all
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
