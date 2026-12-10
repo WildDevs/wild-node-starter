@@ -4,5 +4,6 @@
   "db": "sequelize",
   "dialect": "sqlite",
   "auth": "allow-all",
+  "views": "none",
   "features": []
 }

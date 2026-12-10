@@ -16,6 +16,19 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage', 'data']);
 // The mount tooling must never rewrite itself while it is running.
 const SKIP_FILES = new Set(['scripts/mount.mjs', 'scripts/setup.sh']);
 
+const VIEW_ENGINES = ['ejs', 'eta', 'twig', 'dot', 'jsx'];
+const VIEW_DEPENDENCIES = {
+  ejs: { dependencies: ['ejs'], devDependencies: ['@types/ejs'] },
+  eta: { dependencies: ['eta'], devDependencies: [] },
+  twig: { dependencies: ['twig'], devDependencies: ['@types/twig'] },
+  dot: { dependencies: ['dot'], devDependencies: ['@types/dot'] },
+  jsx: { dependencies: ['preact', 'preact-render-to-string'], devDependencies: [] },
+};
+const ALL_VIEW_DEPENDENCIES = {
+  dependencies: ['ejs', 'eta', 'twig', 'dot', 'preact', 'preact-render-to-string'],
+  devDependencies: ['@types/ejs', '@types/dot', '@types/twig'],
+};
+
 function fail(message) {
   console.error(`mount: ${message}`);
   process.exit(2);
@@ -32,6 +45,7 @@ function parseArgs(argv) {
     '--pm',
     '--db-url',
     '--auth',
+    '--views',
   ]);
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -113,6 +127,10 @@ async function loadProfile(profileName) {
   if (profile.features.length > 0) {
     fail(`unknown profile features: ${profile.features.join(', ')}`);
   }
+  const views = profile.views ?? 'none';
+  if (views !== 'none' && !VIEW_ENGINES.includes(views)) {
+    fail(`unknown profile views engine: ${views}`);
+  }
   return profile;
 }
 
@@ -133,6 +151,140 @@ async function pruneAdapters(keepHttp, keepDb) {
     }
   }
   return removed;
+}
+
+function isFileEngine(views) {
+  return views !== 'none' && views !== 'jsx';
+}
+
+async function pruneViewLayer(views) {
+  const removed = [];
+  const adapterDir = path.join(ROOT, 'src/adapters/view');
+  if (existsSync(adapterDir)) {
+    for (const entry of await readdir(adapterDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      if (views !== 'none' && entry.name === views) continue;
+      await rm(path.join(adapterDir, entry.name), { recursive: true, force: true });
+      removed.push(`src/adapters/view/${entry.name}`);
+    }
+  }
+
+  const viewsRoot = path.join(ROOT, 'views');
+  if (existsSync(viewsRoot)) {
+    if (!isFileEngine(views)) {
+      await rm(viewsRoot, { recursive: true, force: true });
+      removed.push('views');
+    } else {
+      for (const entry of await readdir(viewsRoot, { withFileTypes: true })) {
+        if (entry.name === views) continue;
+        await rm(path.join(viewsRoot, entry.name), { recursive: true, force: true });
+        removed.push(`views/${entry.name}`);
+      }
+    }
+  }
+
+  if (views !== 'jsx') {
+    await rm(path.join(ROOT, 'src/views'), { recursive: true, force: true });
+  }
+
+  if (views === 'none') {
+    await rm(path.join(ROOT, 'src/scripts/check-views.ts'), { force: true });
+  }
+
+  // These tests reference every engine or the ejs adapter specifically, so
+  // they only exist in the template repository, never in a mounted project.
+  await rm(path.join(ROOT, 'tests/unit/views-engines.test.ts'), { force: true });
+  await rm(path.join(ROOT, 'tests/integration/pages.test.ts'), { force: true });
+
+  return removed;
+}
+
+function activeViewSource(views) {
+  const header = "import type { ViewPort } from '../../core/ports/view.js';\n";
+  const types = `\nexport interface ActiveView {
+  readonly engine: string;
+  readonly port: ViewPort;
+}
+
+export interface ActiveViewOptions {
+  readonly viewsDir: string;
+}
+`;
+
+  if (views === 'none') {
+    return `${header}${types}
+/**
+ * Composition seam. scripts/mount.mjs rewrites this file when a profile picks
+ * a view engine; without views the page routes stay unmounted.
+ */
+export function createActiveViewEngine(_options: ActiveViewOptions): ActiveView | undefined {
+  return undefined;
+}
+`;
+  }
+
+  if (views === 'jsx') {
+    return `${header}
+import { createJsxViewEngine } from './jsx/index.js';
+import { viewComponents } from '../../views/jsx/registry.js';
+${types}
+export function createActiveViewEngine(_options: ActiveViewOptions): ActiveView {
+  return { engine: 'jsx', port: createJsxViewEngine({ components: viewComponents }) };
+}
+`;
+  }
+
+  const factories = {
+    ejs: 'createEjsViewEngine',
+    eta: 'createEtaViewEngine',
+    twig: 'createTwigViewEngine',
+    dot: 'createDotViewEngine',
+  };
+  const factory = factories[views];
+  return `${header}
+import { ${factory} } from './${views}/index.js';
+${types}
+export function createActiveViewEngine(options: ActiveViewOptions): ActiveView {
+  return {
+    engine: '${views}',
+    port: ${factory}({ viewsDir: \`\${options.viewsDir}/${views}\` }),
+  };
+}
+`;
+}
+
+async function writeActiveView(views) {
+  await writeFile(path.join(ROOT, 'src/adapters/view/active.ts'), activeViewSource(views), 'utf8');
+}
+
+async function pruneViewDependencies(views) {
+  const file = path.join(ROOT, 'package.json');
+  const pkg = JSON.parse(await readFile(file, 'utf8'));
+  const keep =
+    views === 'none' ? { dependencies: [], devDependencies: [] } : VIEW_DEPENDENCIES[views];
+
+  for (const scope of ['dependencies', 'devDependencies']) {
+    const section = pkg[scope];
+    if (section === undefined) continue;
+    for (const name of ALL_VIEW_DEPENDENCIES[scope]) {
+      if (!keep[scope].includes(name)) delete section[name];
+    }
+  }
+  if (views === 'none') delete pkg.scripts['views:check'];
+  await writeFile(file, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+}
+
+async function syncTsconfig(views) {
+  const file = path.join(ROOT, 'tsconfig.json');
+  const tsconfig = JSON.parse(await readFile(file, 'utf8'));
+  if (views === 'jsx') {
+    tsconfig.compilerOptions.jsx = 'react-jsx';
+    tsconfig.compilerOptions.jsxImportSource = 'preact';
+  } else {
+    delete tsconfig.compilerOptions.jsx;
+    delete tsconfig.compilerOptions.jsxImportSource;
+  }
+  await writeFile(file, `${JSON.stringify(tsconfig, null, 2)}\n`, 'utf8');
 }
 
 async function writeEnv({ dialect, port, dbUrl, authMode }) {
@@ -231,6 +383,14 @@ async function main() {
 
   const rebranded = await rebrand(options.name, options.slug);
   const removed = await pruneAdapters(profile.http, profile.db);
+  const views = options.views ?? profile.views ?? 'none';
+  if (views !== 'none' && !VIEW_ENGINES.includes(views)) {
+    fail(`unknown view engine: ${views} (have: ${VIEW_ENGINES.join(', ')})`);
+  }
+  const removedViews = await pruneViewLayer(views);
+  await writeActiveView(views);
+  await pruneViewDependencies(views);
+  await syncTsconfig(views);
   await writeEnv({ dialect, port, dbUrl: options.dbUrl, authMode });
   const pmPinned = await setPackageManager(pm);
   if (options.reinitGit) reinitGit(options.name);
@@ -240,8 +400,11 @@ async function main() {
   console.log(`  dialect:  ${dialect}`);
   console.log(`  port:     ${port}`);
   console.log(`  auth:     ${authMode}`);
+  console.log(`  views:    ${views}`);
   console.log(`  pm:       ${pm}${pmPinned ? ' (pinned in package.json)' : ' (not found locally, packageManager not pinned)'}`);
-  console.log(`  files:    ${rebranded} rebranded, ${removed.length} adapter folders removed`);
+  console.log(
+    `  files:    ${rebranded} rebranded, ${removed.length + removedViews.length} adapter/view paths removed`,
+  );
   console.log('\nNext steps:');
   console.log(`  1. ${pm} install`);
   console.log(`  2. ${pm} run db:migrate`);

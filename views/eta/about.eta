@@ -1,0 +1,1 @@
+<section><h1><%= it.title %></h1><p><%= it.intro %></p><p>Edit views/eta/ to change this page; header and footer live in partials/.</p></section>

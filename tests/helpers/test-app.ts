@@ -2,6 +2,7 @@ import { SequelizeDatabase } from '../../src/adapters/db/sequelize/index.js';
 import { SequelizeAuthRepository } from '../../src/adapters/db/sequelize/repositories/auth.js';
 import { SequelizeUsersRepository } from '../../src/adapters/db/sequelize/repositories/users.js';
 import { createSessionAuth } from '../../src/adapters/auth/session/index.js';
+import type { ActiveView } from '../../src/adapters/view/active.js';
 import { Argon2PasswordHasher } from '../../src/adapters/crypto/argon2-hasher.js';
 import { createApp } from '../../src/compose.js';
 import { createAllowAllAuth, type AuthPort } from '../../src/core/auth.js';
@@ -22,6 +23,7 @@ export interface TestApp {
 
 export interface TestAppOptions {
   readonly authMode?: 'allow-all' | 'session';
+  readonly view?: ActiveView;
 }
 
 /**
@@ -69,7 +71,15 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     auth = createAllowAllAuth({ logger, environment: 'test' });
   }
 
-  const app = createApp({ config, logger, db, users, auth, authService });
+  const app = createApp({
+    config,
+    logger,
+    db,
+    users,
+    auth,
+    authService,
+    ...(options.view === undefined ? {} : { view: options.view }),
+  });
 
   return { config, db, server: app.server, users, authRepository, authService, hasher };
 }

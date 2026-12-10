@@ -1,0 +1,4 @@
+</main>
+<footer class="site-footer"><p>&copy; <%= it.year %> <%= it.brand %>. Rendered with <%= it.engine %>.</p></footer>
+</body>
+</html>

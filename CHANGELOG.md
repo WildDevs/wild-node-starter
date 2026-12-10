@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Optional view layer: `ViewPort` plus adapters for ejs, eta, twig, doT and
+  JSX (preact). Mount time selection via `--views <engine>` or the five new
+  profiles; the demo site renders `/` and `/about` with header and footer
+  partials. Mounting prunes unused engines, views and dependencies; the CI
+  view job scaffolds every engine and runs `npm run views:check`.
+- `docs/architecture/composition.md` now spells out the Controller, Service,
+  Repository layering (option a) including the model and view boundaries.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added

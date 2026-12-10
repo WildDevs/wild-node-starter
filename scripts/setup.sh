@@ -11,6 +11,7 @@ profile=""
 dialect=""
 port=""
 pm=""
+views=""
 db_url=""
 reinit_git="no"
 install="yes"
@@ -26,6 +27,7 @@ Options:
   --dialect <dialect>         sqlite | postgres | mysql | mariadb
   --port <port>               HTTP port (default 3000)
   --pm <npm|pnpm|yarn|bun>    package manager (default npm)
+  --views <engine>           ejs | eta | twig | dot | jsx (default: none)
   --db-url <url>              connection URL for non-sqlite dialects
   --reinit-git                replace history with a fresh initial commit
   --no-install                skip the package manager install
@@ -41,6 +43,7 @@ while [ "$#" -gt 0 ]; do
     --dialect) dialect="$2"; shift 2 ;;
     --port) port="$2"; shift 2 ;;
     --pm) pm="$2"; shift 2 ;;
+    --views) views="$2"; shift 2 ;;
     --db-url) db_url="$2"; shift 2 ;;
     --reinit-git) reinit_git="yes"; shift ;;
     --no-install) install="no"; shift ;;
@@ -93,6 +96,7 @@ if [ "$dialect" != "sqlite" ] && [ -z "$db_url" ]; then
 fi
 
 mount_args=(--name "$name" --slug "$slug" --profile "$profile" --dialect "$dialect" --port "$port" --pm "$pm")
+[ -n "$views" ] && mount_args+=(--views "$views")
 [ -n "$db_url" ] && mount_args+=(--db-url "$db_url")
 [ "$reinit_git" = "yes" ] && mount_args+=(--reinit-git)
 

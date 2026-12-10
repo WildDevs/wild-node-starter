@@ -1,4 +1,5 @@
 import { createHttpServer } from './adapters/http/fastify/index.js';
+import type { ActiveView } from './adapters/view/active.js';
 import type { AuthPort } from './core/auth.js';
 import type { AppConfig } from './core/config/env.js';
 import type { Logger } from './core/logger.js';
@@ -7,6 +8,7 @@ import type { DatabasePort } from './core/ports/db.js';
 import type { HttpServer, RouteDefinition } from './core/ports/http.js';
 import { authRoutes } from './features/auth/routes.js';
 import type { AuthService } from './features/auth/service.js';
+import { pagesRoutes } from './features/pages/routes.js';
 import { usersRoutes } from './features/users/routes.js';
 import { createUsersService } from './features/users/service.js';
 import type { UsersRepository } from './features/users/users.repository.js';
@@ -23,6 +25,7 @@ export interface AppDependencies {
   readonly users: UsersRepository;
   readonly auth: AuthPort;
   readonly authService?: AuthService | undefined;
+  readonly view?: ActiveView | undefined;
   readonly version?: string;
 }
 
@@ -40,6 +43,13 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
   return [
     ...healthRoutes({ db: dependencies.db, version: dependencies.version ?? '0.1.0' }),
     ...usersRoutes({ service: usersService, auth: dependencies.auth }),
+    ...(dependencies.view === undefined
+      ? []
+      : pagesRoutes({
+          view: dependencies.view.port,
+          brand: 'Wild Node Starter',
+          engine: dependencies.view.engine,
+        })),
     ...(dependencies.authService === undefined
       ? []
       : authRoutes({

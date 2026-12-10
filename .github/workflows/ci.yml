@@ -46,6 +46,25 @@ jobs:
           test -f /tmp/cli-smoke/.env
           test -f /tmp/cli-smoke/package.json
 
+  views:
+    name: view engines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - name: scaffold and render every engine
+        run: |
+          set -e
+          for engine in ejs eta twig dot jsx; do
+            rm -rf "/tmp/views-$engine"
+            node packages/create-wild-node/index.mjs --name "Views $engine" \
+              --slug "views-$engine" --profile fastify-sequelize --views "$engine" \
+              --source . --target "/tmp/views-$engine" --no-install
+            (cd "/tmp/views-$engine" && npm install --no-audit --no-fund && npm run views:check)
+          done
+
   postgres:
     name: dialect postgres
     runs-on: ubuntu-latest

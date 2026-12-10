@@ -30,6 +30,7 @@ const envSchema = z
     LOG_LEVEL: z.enum(logLevels).default('info'),
     AUTH_MODE: z.enum(authModes).default('allow-all'),
     SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
+    VIEWS_DIR: z.string().min(1).default('./views'),
     DATABASE_DIALECT: z.enum(databaseDialects).default('sqlite'),
     DATABASE_URL: z.string().min(1).optional(),
     SQLITE_PATH: z.string().min(1).default('./data/app.sqlite'),
@@ -58,6 +59,7 @@ export interface AppConfig {
   readonly logLevel: LogLevel;
   readonly authMode: AuthMode;
   readonly sessionTtlHours: number;
+  readonly viewsDir: string;
   readonly database: DatabaseConfig;
   readonly corsOrigins: readonly string[];
 }
@@ -94,6 +96,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     logLevel: env.LOG_LEVEL,
     authMode: env.AUTH_MODE,
     sessionTtlHours: env.SESSION_TTL_HOURS,
+    viewsDir: env.VIEWS_DIR,
     database: Object.freeze({
       dialect: env.DATABASE_DIALECT,
       url: env.DATABASE_URL,

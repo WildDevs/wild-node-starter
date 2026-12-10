@@ -1,0 +1,9 @@
+{
+  "name": "fastify-sequelize-dot",
+  "http": "fastify",
+  "db": "sequelize",
+  "dialect": "sqlite",
+  "auth": "allow-all",
+  "views": "dot",
+  "features": []
+}

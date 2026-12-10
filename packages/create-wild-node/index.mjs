@@ -34,6 +34,7 @@ function parseArgs(argv) {
     '--pm',
     '--source',
     '--target',
+    '--views',
   ]);
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -103,6 +104,7 @@ Options:
   --dialect <dialect>  sqlite | postgres | mysql | mariadb (default: sqlite)
   --port <port>        HTTP port (default: 3000)
   --pm <pm>            npm | pnpm | yarn | bun (default: npm)
+  --views <engine>     ejs | eta | twig | dot | jsx (default: none)
   --source <dir|url>   template source (default: WildDevs/wild-node-starter)
   --target <dir>       target directory (default: ./<slug>)
   --no-install         skip dependency installation
@@ -176,6 +178,7 @@ Options:
       port,
       '--pm',
       pm,
+      ...(options.views === undefined ? [] : ['--views', options.views]),
       '--reinit-git',
     ],
     { cwd: target, stdio: 'inherit' },

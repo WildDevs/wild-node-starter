@@ -1,5 +1,6 @@
 import { createSessionAuth } from './adapters/auth/session/index.js';
 import { Argon2PasswordHasher } from './adapters/crypto/argon2-hasher.js';
+import { createActiveViewEngine } from './adapters/view/active.js';
 import { SequelizeDatabase } from './adapters/db/sequelize/index.js';
 import { SequelizeAuthRepository } from './adapters/db/sequelize/repositories/auth.js';
 import { SequelizeUsersRepository } from './adapters/db/sequelize/repositories/users.js';
@@ -48,7 +49,8 @@ async function main(): Promise<void> {
     auth = createAllowAllAuth({ logger, environment: config.environment });
   }
 
-  const app = createApp({ config, logger, db, users, auth, authService });
+  const view = createActiveViewEngine({ viewsDir: config.viewsDir });
+  const app = createApp({ config, logger, db, users, auth, authService, view });
   await app.server.start();
 
   logger.info(

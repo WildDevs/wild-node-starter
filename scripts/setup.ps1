@@ -8,6 +8,7 @@ param(
   [string]$Dialect,
   [string]$Port,
   [string]$Pm,
+  [string]$Views,
   [string]$DbUrl,
   [switch]$ReinitGit,
   [switch]$NoInstall
@@ -38,6 +39,7 @@ if (-not $Dialect) { $Dialect = Ask 'Database dialect (sqlite, postgres, mysql, 
 if (-not $Port) { $Port = Ask 'HTTP port' '3000' }
 if (-not $Pm) { $Pm = Ask 'Package manager (npm, pnpm, yarn, bun)' 'npm' }
 if ($Dialect -ne 'sqlite' -and -not $DbUrl) { $DbUrl = Ask 'Database URL' '' }
+if (-not $Views) { $Views = Ask 'Views engine (none, ejs, eta, twig, dot, jsx)' 'none' }
 
 $arguments = @(
   (Join-Path $root 'scripts/mount.mjs'),
@@ -45,6 +47,7 @@ $arguments = @(
   '--dialect', $Dialect, '--port', $Port, '--pm', $Pm
 )
 if ($DbUrl) { $arguments += @('--db-url', $DbUrl) }
+if ($Views -and $Views -ne 'none') { $arguments += @('--views', $Views) }
 if ($ReinitGit) { $arguments += '--reinit-git' }
 
 & node $arguments

@@ -64,6 +64,25 @@ npm run user:create -- --email ops@example.com --password "long-password" --role
 
 Details, permission catalog and CSRF notes: [docs/architecture/auth.md](docs/architecture/auth.md).
 
+## Views (optional)
+
+Choose a template engine at mount time with `--views` or a profile. The demo
+site renders `/` and `/about` with `partials/header` and `partials/footer`:
+
+| Engine | Templates | Notes |
+| --- | --- | --- |
+| `ejs` | `views/ejs` | EJS 7, `<%= %>` |
+| `eta` | `views/eta` | Eta 4, `it` context |
+| `twig` | `views/twig` | Twig 3 |
+| `dot` | `views/dot` | doT, `{{=it.x}}` |
+| `jsx` | `src/views/jsx` | Preact components, compiled by tsc |
+
+Layout composition (header, body, footer) happens in the adapter for the
+file engines, so the page templates stay small. `npm run views:check` renders
+both pages and asserts header and footer are present; the CI view job mounts
+every engine and runs it. Without views the page routes and the engine
+dependencies are not mounted at all.
+
 ## Docker
 
 ```bash
