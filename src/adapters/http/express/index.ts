@@ -141,10 +141,26 @@ export function createExpressServer(options: HttpServerOptions): HttpServer {
       }),
     );
   }
-  app.use((_request, response, next) => {
+  app.use((request, response, next) => {
     const requestId = uuidv7();
     response.locals['requestId'] = requestId;
     response.setHeader('x-request-id', requestId);
+
+    const startedAt = process.hrtime.bigint();
+    response.on('finish', () => {
+      const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
+      options.logger.info(
+        {
+          requestId,
+          method: request.method,
+          path: request.path,
+          status: response.statusCode,
+          durationMs,
+          ip: request.ip,
+        },
+        'request completed',
+      );
+    });
     next();
   });
   app.use((request, response, next) => {

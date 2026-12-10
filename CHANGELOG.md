@@ -8,6 +8,9 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Express access logs: method, path, status, duration, request id and client IP
+  are emitted as structured logs on response finish, matching Fastify's request
+  logging.
 - Login lockout derived from the audit trail: five failed sign-ins per account
   and source IP within 15 minutes block further attempts from that pair with
   429 until the window clears; successful logins reset the counter. Shared
