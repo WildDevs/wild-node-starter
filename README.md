@@ -82,6 +82,13 @@ node scripts/add-agent-kit.mjs --check   # drift check against .agent-kit.json
 Only the instruction layer is copied; the kit's forge CI and issue templates
 stay out.
 
+## Releases
+
+Every release tag publishes one ZIP per profile plus `SHA256SUMS`, built by
+`scripts/package-profiles.mjs`. Download, verify with `sha256sum -c` and run
+`npm install`, `npm run db:migrate`, `npm run dev`. `npm` and `pnpm` are both
+supported and tested in CI.
+
 ## Scripts
 
 | Command | Purpose |
@@ -94,6 +101,8 @@ stay out.
 | `npm run test` | Vitest test suite |
 | `npm run test:coverage` | tests with coverage gate |
 | `npm run test:dialect` | dialect conformance against `DATABASE_URL` |
+| `npm run openapi` | regenerate `docs/openapi.json` |
+| `npm run openapi:check` | fail when the OpenAPI document drifted |
 | `npm run db:migrate` | apply migrations |
 | `npm run db:seed` | apply seeders |
 | `npm run user:create` | create a login with a role |

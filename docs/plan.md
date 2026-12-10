@@ -328,14 +328,15 @@ README-Matrix. Kein Adapter wird versprochen, bevor seine Konformität läuft.
 | P1 Kern | done | Ports, Config, Logger, Fehler, Health, Shutdown, Tests |
 | P2 Adapter und Users | done | Fastify, Sequelize (4 Dialekte), Wizard mit Profilen |
 | P3 RBAC | done | AUTH_MODE=session, argon2id, Sessions, Rollen, Permissions |
-| P4 CI- und PM-Matrix | teilweise | Dialektmatrix auf GitHub; pnpm-Matrix offen (v1.x) |
+| P4 CI- und PM-Matrix | done | Node 24/26 x npm/pnpm, Dialektmatrix auf GitHub |
 | P5 Ops | done | Docker, Compose, CI für GitHub/GitLab/Gitea, Dependabot |
-| P6 Agent-Schicht | done | add-agent-kit.mjs mit Manifest und --check; CI-Drift-Job offen |
-| P7 Doku und Release | done | README, docs/, CHANGELOG, Tag v1.0.0; ZIP-Assets offen (v1.x) |
+| P6 Agent-Schicht | done | add-agent-kit.mjs, Manifest, --check und CI-Drift-Step |
+| P7 Doku und Release | done | README, docs/, CHANGELOG, OpenAPI, ZIP-Assets je Profil |
 
-Abweichungen zu den Gates: Das Setup fragt RBAC nicht separat ab, sondern
-über das Profil (auth-Feld). Die ZIP-Assets pro Profil und der
-CI-Drift-Check der Agent-Schicht sind bewusst auf v1.x verschoben.
+Abweichungen: Das Setup fragt RBAC nicht separat ab, sondern über das Profil
+(auth-Feld). Die volle Dialektmatrix läuft nur auf GitHub; GitLab- und
+Gitea-Pipelines bleiben Best-Effort (keine Instanzen verfügbar).
+`create-wild-node` und weitere Adapter bleiben v1.x / eigenen PRs vorbehalten.
 
 ## Entscheidungen (final)
 

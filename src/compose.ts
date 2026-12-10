@@ -4,7 +4,7 @@ import type { AppConfig } from './core/config/env.js';
 import type { Logger } from './core/logger.js';
 import { healthRoutes } from './core/health.js';
 import type { DatabasePort } from './core/ports/db.js';
-import type { HttpServer } from './core/ports/http.js';
+import type { HttpServer, RouteDefinition } from './core/ports/http.js';
 import { authRoutes } from './features/auth/routes.js';
 import type { AuthService } from './features/auth/service.js';
 import { usersRoutes } from './features/users/routes.js';
@@ -30,12 +30,15 @@ export interface App {
   readonly server: HttpServer;
 }
 
-export function createApp(dependencies: AppDependencies): App {
-  const version = dependencies.version ?? '0.1.0';
+/**
+ * Route table, separated from the server so tooling (OpenAPI generation) can
+ * inspect the API surface without starting a listener.
+ */
+export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
   const usersService = createUsersService(dependencies.users, dependencies.logger);
 
-  const routes = [
-    ...healthRoutes({ db: dependencies.db, version }),
+  return [
+    ...healthRoutes({ db: dependencies.db, version: dependencies.version ?? '0.1.0' }),
     ...usersRoutes({ service: usersService, auth: dependencies.auth }),
     ...(dependencies.authService === undefined
       ? []
@@ -46,6 +49,10 @@ export function createApp(dependencies: AppDependencies): App {
           sessionTtlHours: dependencies.config.sessionTtlHours,
         })),
   ];
+}
+
+export function createApp(dependencies: AppDependencies): App {
+  const routes = buildRoutes(dependencies);
 
   const server = createHttpServer({
     host: dependencies.config.host,

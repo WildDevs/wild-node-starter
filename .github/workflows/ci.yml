@@ -7,19 +7,37 @@ on:
 
 jobs:
   quality:
-    name: quality (node ${{ matrix.node }})
+    name: quality (node ${{ matrix.node }}, ${{ matrix.pm }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         node: ['24', '26']
+        pm: [npm, pnpm]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
-      - run: npm install
+      - if: matrix.pm == 'pnpm'
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+      - name: install
+        run: |
+          if [ "${{ matrix.pm }}" = "pnpm" ]; then
+            pnpm install --no-frozen-lockfile
+          else
+            npm install
+          fi
       - run: npm run ci
+      - name: agent kit drift
+        run: |
+          if [ -f .agent-kit.json ]; then
+            node scripts/add-agent-kit.mjs --check
+          else
+            echo "no .agent-kit.json, skipping"
+          fi
 
   postgres:
     name: dialect postgres

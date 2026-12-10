@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-10
+
+### Added
+
+- Package-manager matrix in CI: npm and pnpm on Node 24 and 26.
+- Agent-kit drift check in the quality job (skips when `.agent-kit.json` is
+  absent).
+- Release workflow: every `v*` tag builds one ZIP per profile plus
+  `SHA256SUMS` with `scripts/package-profiles.mjs` (dependency-free ZIP
+  writer) and attaches them to the GitHub release.
+- OpenAPI generation from the route table (`npm run openapi`), checked in as
+  `docs/openapi.json` and enforced by `npm run openapi:check` inside `ci`.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

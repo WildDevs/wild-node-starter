@@ -1,0 +1,28 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - name: Build profile archives
+        run: node scripts/package-profiles.mjs --out dist-artifacts
+      - name: Verify archives
+        run: |
+          for zip in dist-artifacts/*.zip; do unzip -t "$zip" > /dev/null; done
+          cd dist-artifacts && sha256sum -c SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-artifacts/*.zip
+            dist-artifacts/SHA256SUMS

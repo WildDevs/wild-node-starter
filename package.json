@@ -1,6 +1,6 @@
 {
   "name": "wild-node-starter",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Enterprise-grade Node.js starter: TypeScript, Fastify, Sequelize, ports and adapters.",
   "repository": {
     "type": "git",
@@ -47,8 +47,10 @@
     "db:migrate:prod": "node dist/scripts/migrate.js",
     "db:seed:prod": "node dist/scripts/seed.js",
     "user:create": "tsx src/scripts/create-user.ts",
+    "openapi": "tsx src/scripts/openapi.ts",
+    "openapi:check": "tsx src/scripts/openapi.ts --check",
     "test:dialect": "vitest run tests/integration/dialects.test.ts",
-    "ci": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run openapi:check && npm run build"
   },
   "dependencies": {
     "@sinclair/typebox": "0.34.52",
