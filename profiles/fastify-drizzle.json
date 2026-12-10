@@ -1,0 +1,9 @@
+{
+  "name": "fastify-drizzle",
+  "http": "fastify",
+  "db": "drizzle",
+  "dialect": "sqlite",
+  "auth": "allow-all",
+  "views": "none",
+  "features": []
+}

@@ -291,17 +291,31 @@ function createPgExecutor(
 }
 
 function mysqlExecutorAdapter(db: unknown): QueryExecutor {
-  const candidate = db as { execute(query: unknown): Promise<[unknown, unknown]> };
+  const candidate = db as {
+    execute(query: unknown): Promise<[unknown, unknown]>;
+    transaction<T>(work: (tx: unknown) => Promise<T>): Promise<T>;
+  };
+  return createMysqlExecutor(candidate, true);
+}
+
+function createMysqlExecutor(
+  db: {
+    execute(query: unknown): Promise<[unknown, unknown]>;
+    transaction<T>(work: (tx: unknown) => Promise<T>): Promise<T>;
+  },
+  transactional: boolean,
+): QueryExecutor {
   return {
     async run(query: SQL) {
-      await candidate.execute(query);
+      await db.execute(query);
     },
     async rows<T>(query: SQL) {
-      const [result] = await candidate.execute(query);
+      const [result] = await db.execute(query);
       return result as T[];
     },
-    transaction() {
-      throw new Error('drizzle mysql transactions are not implemented yet');
+    async transaction(work) {
+      if (!transactional) throw new Error('nested transactions are not supported');
+      return db.transaction(async (tx) => work(createMysqlExecutor(tx as typeof db, false)));
     },
   };
 }

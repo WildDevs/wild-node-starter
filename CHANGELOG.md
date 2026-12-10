@@ -8,6 +8,11 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Drizzle adapter completed for the supported dialects: users and auth
+  repositories (SQL templates through the shared executor), MySQL/MariaDB
+  transaction support, RBAC baseline seeding, seam variant, profile
+  fastify-drizzle, CI job "drizzle profile" and dialect jobs against real
+  Postgres and MySQL containers.
 - Drizzle adapter foundation: shared schema DDL module (`src/adapters/db/ddl.ts`,
   used by Drizzle now and the remaining adapters next), a DrizzleDatabase
   DatabasePort on drizzle-orm 0.45 with better-sqlite3, node-postgres and

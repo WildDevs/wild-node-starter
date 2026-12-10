@@ -18,16 +18,20 @@ const SKIP_FILES = new Set(['scripts/mount.mjs', 'scripts/setup.sh']);
 
 const VIEW_ENGINES = ['ejs', 'eta', 'twig', 'dot', 'jsx'];
 const HTTP_ADAPTERS = ['fastify', 'express'];
-const DB_ADAPTERS = ['sequelize', 'kysely'];
+const DB_ADAPTERS = ['sequelize', 'kysely', 'drizzle'];
 const DB_DEPENDENCIES = {
   sequelize: { dependencies: ['sequelize', 'sqlite3', 'umzug'], devDependencies: [] },
   kysely: {
     dependencies: ['kysely', 'better-sqlite3'],
     devDependencies: ['@types/better-sqlite3'],
   },
+  drizzle: {
+    dependencies: ['drizzle-orm', 'better-sqlite3'],
+    devDependencies: ['@types/better-sqlite3'],
+  },
 };
 const ALL_DB_DEPENDENCIES = {
-  dependencies: ['sequelize', 'sqlite3', 'umzug', 'kysely', 'better-sqlite3'],
+  dependencies: ['sequelize', 'sqlite3', 'umzug', 'kysely', 'drizzle-orm', 'better-sqlite3'],
   devDependencies: ['@types/better-sqlite3'],
 };
 const HTTP_DEPENDENCIES = {
@@ -179,7 +183,7 @@ async function pruneAdapters(keepHttp, keepDb) {
   const adapterTests = {
     sequelize: ['database-conformance.test.ts'],
     kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
-    drizzle: ['drizzle-conformance.test.ts'],
+    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts'],
   };
   for (const [adapter, files] of Object.entries(adapterTests)) {
     if (adapter === keepDb) continue;
@@ -402,6 +406,30 @@ export interface ActiveDatabaseOptions {
   readonly environment: 'development' | 'test' | 'production';
 }
 `;
+
+  if (dbAdapter === 'drizzle') {
+    return `${header}
+import { DrizzleDatabase } from './drizzle/index.js';
+import { DrizzleAuthRepository } from './drizzle/repositories/auth.js';
+import { DrizzleUsersRepository } from './drizzle/repositories/users.js';
+${types}
+export async function createActiveDatabase(
+  options: ActiveDatabaseOptions,
+): Promise<DatabaseBundle> {
+  const db = new DrizzleDatabase({
+    config: options.config,
+    logger: options.logger,
+    environment: options.environment,
+  });
+  await db.connect();
+  return {
+    db,
+    users: new DrizzleUsersRepository(db.executor),
+    auth: new DrizzleAuthRepository(db.executor),
+  };
+}
+`;
+  }
 
   if (dbAdapter === 'kysely') {
     return `${header}
