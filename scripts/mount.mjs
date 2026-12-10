@@ -162,6 +162,14 @@ async function pruneAdapters(keepHttp, keepDb) {
       removed.push(path.relative(ROOT, path.join(dir, entry.name)));
     }
   }
+
+  // Adapter-specific conformance tests reference the removed adapter.
+  if (keepDb !== 'sequelize') {
+    await rm(path.join(ROOT, 'tests/integration/database-conformance.test.ts'), { force: true });
+  }
+  if (keepDb !== 'kysely') {
+    await rm(path.join(ROOT, 'tests/integration/kysely-conformance.test.ts'), { force: true });
+  }
   return removed;
 }
 
@@ -207,6 +215,9 @@ async function pruneViewLayer(views) {
   // they only exist in the template repository, never in a mounted project.
   await rm(path.join(ROOT, 'tests/unit/views-engines.test.ts'), { force: true });
   await rm(path.join(ROOT, 'tests/integration/pages.test.ts'), { force: true });
+  if (views !== 'ejs') {
+    await rm(path.join(ROOT, 'tests/integration/express-http.test.ts'), { force: true });
+  }
 
   return removed;
 }
