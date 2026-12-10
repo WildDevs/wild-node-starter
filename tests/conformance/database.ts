@@ -11,7 +11,7 @@ import type { DatabasePort } from '../../src/core/ports/db.js';
 
 export interface ConformanceDatabase {
   readonly db: DatabasePort;
-  cleanup(): Promise<void>;
+  readonly cleanup: () => Promise<void>;
 }
 
 export function runDatabaseConformance(
