@@ -61,3 +61,28 @@ export function createRbacTables(dialect: DatabaseDialect): string[] {
 export function registryTable(table: string): string {
   return `create table if not exists ${table} (name varchar(128) not null primary key, applied_at varchar(32) not null)`;
 }
+
+export function createAuditTable(dialect: DatabaseDialect): string[] {
+  const ts = timestampType(dialect);
+  return [
+    `create table audit_events (
+      id varchar(36) not null primary key,
+      occurred_at ${ts} not null,
+      actor_id varchar(36),
+      actor_type varchar(16) not null,
+      action varchar(64) not null,
+      target_type varchar(64),
+      target_id varchar(64),
+      outcome varchar(16) not null,
+      reason varchar(255),
+      request_id varchar(64),
+      ip varchar(64),
+      user_agent varchar(255),
+      metadata text,
+      integrity_hash varchar(64) not null
+    )`,
+    'create index audit_events_occurred_at on audit_events (occurred_at)',
+    'create index audit_events_actor_id on audit_events (actor_id)',
+    'create index audit_events_action on audit_events (action)',
+  ];
+}

@@ -83,3 +83,32 @@ export function dropRbacTables(): string[] {
     'drop table roles',
   ];
 }
+
+export function createAuditTable(dialect: DatabaseDialect): string[] {
+  const t = schemaTypes(dialect);
+  return [
+    `create table audit_events (
+      id ${t.id} not null primary key,
+      occurred_at ${t.timestamp} not null,
+      actor_id ${t.id},
+      actor_type varchar(16) not null,
+      action varchar(64) not null,
+      target_type varchar(64),
+      target_id varchar(64),
+      outcome varchar(16) not null,
+      reason varchar(255),
+      request_id varchar(64),
+      ip varchar(64),
+      user_agent varchar(255),
+      metadata text,
+      integrity_hash varchar(64) not null
+    )`,
+    'create index audit_events_occurred_at on audit_events (occurred_at)',
+    'create index audit_events_actor_id on audit_events (actor_id)',
+    'create index audit_events_action on audit_events (action)',
+  ];
+}
+
+export function dropAuditTable(): string[] {
+  return ['drop table audit_events'];
+}

@@ -13,7 +13,7 @@ import type {
   MigrationSummary,
   TransactionScope,
 } from '../../../core/ports/db.js';
-import { createRbacTables, createUsersTable, registryTable } from './ddl.js';
+import { createRbacTables, createUsersTable, registryTable, createAuditTable } from './ddl.js';
 
 /**
  * Prisma adapter. Prisma Client handles the app queries; migrations and
@@ -34,6 +34,7 @@ function migrationSteps(dialect: DatabaseDialect): Step[] {
   return [
     { name: '001-create-users', up: createUsersTable(dialect) },
     { name: '002-rbac', up: createRbacTables(dialect) },
+    { name: '003-audit', up: createAuditTable(dialect) },
   ];
 }
 

@@ -16,8 +16,10 @@ import type {
   TransactionScope,
 } from '../../../core/ports/db.js';
 import {
+  createAuditTable,
   createRbacTables,
   createUsersTable,
+  dropAuditTable,
   dropRbacTables,
   dropUsersTable,
 } from '../ddl.js';
@@ -43,6 +45,7 @@ function migrationSteps(dialect: DatabaseDialect): Step[] {
   return [
     { name: '001-create-users', up: createUsersTable(dialect), down: dropUsersTable() },
     { name: '002-rbac', up: createRbacTables(dialect), down: dropRbacTables() },
+    { name: '003-audit', up: createAuditTable(dialect), down: dropAuditTable() },
   ];
 }
 

@@ -28,6 +28,22 @@ export interface StarterDatabase {
   };
   readonly user_roles: { user_id: string; role_id: string };
   readonly role_permissions: { role_id: string; permission_id: string };
+  readonly audit_events: {
+    id: string;
+    occurred_at: string;
+    actor_id: string | null;
+    actor_type: string;
+    action: string;
+    target_type: string | null;
+    target_id: string | null;
+    outcome: string;
+    reason: string | null;
+    request_id: string | null;
+    ip: string | null;
+    user_agent: string | null;
+    metadata: string | null;
+    integrity_hash: string;
+  };
 }
 
 export type StarterKysely = Kysely<StarterDatabase>;
@@ -124,10 +140,43 @@ function rbacTables(dialect: DatabaseDialect): Migration {
   };
 }
 
+function auditTable(dialect: DatabaseDialect): Migration {
+  const t = typesFor(dialect);
+  return {
+    async up(db: StarterKysely): Promise<void> {
+      await sql`
+        create table audit_events (
+          id ${sql.raw(t.id)} not null primary key,
+          occurred_at ${sql.raw(t.timestamp)} not null,
+          actor_id ${sql.raw(t.id)},
+          actor_type varchar(16) not null,
+          action varchar(64) not null,
+          target_type varchar(64),
+          target_id varchar(64),
+          outcome varchar(16) not null,
+          reason varchar(255),
+          request_id varchar(64),
+          ip varchar(64),
+          user_agent varchar(255),
+          metadata text,
+          integrity_hash varchar(64) not null
+        )
+      `.execute(db);
+      await sql`create index audit_events_occurred_at on audit_events (occurred_at)`.execute(db);
+      await sql`create index audit_events_actor_id on audit_events (actor_id)`.execute(db);
+      await sql`create index audit_events_action on audit_events (action)`.execute(db);
+    },
+    async down(db: StarterKysely): Promise<void> {
+      await sql`drop table audit_events`.execute(db);
+    },
+  };
+}
+
 export function migrationProvider(dialect: DatabaseDialect): MigrationProvider {
   const migrations: Record<string, Migration> = {
     '001-create-users': usersTable(dialect),
     '002-rbac': rbacTables(dialect),
+    '003-audit': auditTable(dialect),
   };
   return {
     getMigrations(): Promise<Record<string, Migration>> {

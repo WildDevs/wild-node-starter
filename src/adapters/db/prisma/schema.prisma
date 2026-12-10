@@ -72,3 +72,25 @@ model Session {
 
   @@map("sessions")
 }
+
+model AuditEvent {
+  id            String   @id
+  occurredAt    DateTime @map("occurred_at")
+  actorId       String?  @map("actor_id")
+  actorType     String   @map("actor_type")
+  action        String
+  targetType    String?  @map("target_type")
+  targetId      String?  @map("target_id")
+  outcome       String
+  reason        String?
+  requestId     String?  @map("request_id")
+  ip            String?
+  userAgent     String?  @map("user_agent")
+  metadata      String?
+  integrityHash String   @map("integrity_hash")
+
+  @@index([occurredAt])
+  @@index([actorId])
+  @@index([action])
+  @@map("audit_events")
+}

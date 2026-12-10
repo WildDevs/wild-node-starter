@@ -214,11 +214,11 @@ async function pruneAdapters(keepHttp, keepDb) {
 
   // Adapter-specific conformance tests reference the removed adapter.
   const adapterTests = {
-    sequelize: ['database-conformance.test.ts', 'audit.test.ts'],
-    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts', 'audit.test.ts'],
-    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts', 'audit.test.ts'],
-    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts', 'audit.test.ts'],
-    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts', 'audit.test.ts'],
+    sequelize: ['database-conformance.test.ts'],
+    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
+    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts'],
+    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts'],
+    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts'],
   };
   for (const [adapter, files] of Object.entries(adapterTests)) {
     if (adapter === keepDb) continue;
@@ -427,6 +427,7 @@ function dbActiveSource(dbAdapter) {
   const header = `import type { DatabaseConfig } from '../../core/config/env.js';
 import type { Logger } from '../../core/logger.js';
 import type { DatabasePort } from '../../core/ports/db.js';
+import type { AuditRepository } from '../../core/ports/audit.js';
 import type { AuthRepository } from '../../features/auth/auth.repository.js';
 import type { UsersRepository } from '../../features/users/users.repository.js';
 `;
@@ -435,6 +436,7 @@ export interface DatabaseBundle {
   readonly db: DatabasePort;
   readonly users: UsersRepository;
   readonly auth: AuthRepository;
+  readonly audit?: AuditRepository;
 }
 
 export interface ActiveDatabaseOptions {
@@ -448,6 +450,7 @@ export interface ActiveDatabaseOptions {
     return `${header}
 import { PrismaDatabase } from './prisma/index.js';
 import { PrismaAuthRepository } from './prisma/repositories/auth.js';
+import { PrismaAuditRepository } from './prisma/repositories/audit.js';
 import { PrismaUsersRepository } from './prisma/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -463,6 +466,7 @@ export async function createActiveDatabase(
     db,
     users: new PrismaUsersRepository(db.client),
     auth: new PrismaAuthRepository(db.client),
+    audit: new PrismaAuditRepository(db.client),
   };
 }
 `;
@@ -472,6 +476,7 @@ export async function createActiveDatabase(
     return `${header}
 import { TypeOrmDatabase } from './typeorm/index.js';
 import { TypeOrmAuthRepository } from './typeorm/repositories/auth.js';
+import { TypeOrmAuditRepository } from './typeorm/repositories/audit.js';
 import { TypeOrmUsersRepository } from './typeorm/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -487,6 +492,7 @@ export async function createActiveDatabase(
     db,
     users: new TypeOrmUsersRepository(db.dataSource),
     auth: new TypeOrmAuthRepository(db.dataSource),
+    audit: new TypeOrmAuditRepository(db.dataSource),
   };
 }
 `;
@@ -496,6 +502,7 @@ export async function createActiveDatabase(
     return `${header}
 import { DrizzleDatabase } from './drizzle/index.js';
 import { DrizzleAuthRepository } from './drizzle/repositories/auth.js';
+import { DrizzleAuditRepository } from './drizzle/repositories/audit.js';
 import { DrizzleUsersRepository } from './drizzle/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -511,6 +518,7 @@ export async function createActiveDatabase(
     db,
     users: new DrizzleUsersRepository(db.executor),
     auth: new DrizzleAuthRepository(db.executor),
+    audit: new DrizzleAuditRepository(db.executor),
   };
 }
 `;
@@ -520,6 +528,7 @@ export async function createActiveDatabase(
     return `${header}
 import { KyselyDatabase } from './kysely/index.js';
 import { KyselyAuthRepository } from './kysely/repositories/auth.js';
+import { KyselyAuditRepository } from './kysely/repositories/audit.js';
 import { KyselyUsersRepository } from './kysely/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -535,6 +544,7 @@ export async function createActiveDatabase(
     db,
     users: new KyselyUsersRepository(db.native),
     auth: new KyselyAuthRepository(db.native),
+    audit: new KyselyAuditRepository(db.native),
   };
 }
 `;
