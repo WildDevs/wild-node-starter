@@ -10,13 +10,29 @@ Work in progress. The v1.0.0 scope and the composition model are defined in
 ## Quick start
 
 ```bash
-npm ci
+# Clone, then mount a profile (rebrands the kit and writes .env)
+git clone <your-fork-url> my-app
+cd my-app
+./scripts/setup.sh --name "My App" --slug my-app --profile fastify-sequelize
+
+npm install
 npm run db:migrate
 npm run dev
 ```
 
+Without flags, `./scripts/setup.sh` asks for the values. Profiles live in
+`profiles/*.json`; `fastify-sequelize` is the v1 default. The RBAC profile
+arrives with the RBAC feature pack (P3).
+
 The API listens on `http://127.0.0.1:3000`. `GET /healthz` reports liveness,
 `GET /readyz` reports database readiness.
+
+## Profiles
+
+| Profile | Status |
+| --- | --- |
+| `fastify-sequelize` | supported (CI) |
+| `fastify-sequelize-rbac` | planned (P3) |
 
 ## Scripts
 
