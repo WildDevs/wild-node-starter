@@ -10,6 +10,10 @@ updates:
     ignore:
       - dependency-name: 'typescript'
         versions: ['>=7.0.0']
+      - dependency-name: 'prisma'
+        versions: ['>=7.0.0']
+      - dependency-name: '@prisma/client'
+        versions: ['>=7.0.0']
 
   - package-ecosystem: docker
     directory: '/'
