@@ -2,22 +2,42 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 /**
- * Production dependency audit that also works for pnpm projects, where no
- * package-lock.json exists. It generates a lockfile-only npm tree first (no
- * scripts, no install) and then audits production dependencies.
+ * Production dependency audit that works across package managers:
+ * - pnpm projects use pnpm audit (npm audit crashes on pnpm's symlink tree)
+ * - npm projects generate a lockfile-only tree when no package-lock exists
+ * - yarn/bun are experimental and skipped with a warning
  */
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+const yarn = process.platform === 'win32' ? 'yarn.cmd' : 'yarn';
 
-if (!existsSync('package-lock.json')) {
-  const generate = spawnSync(
-    npm,
-    ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'],
-    { stdio: 'inherit' },
-  );
-  if (generate.status !== 0) process.exit(generate.status ?? 1);
+function run(command, args) {
+  const result = spawnSync(command, args, { stdio: 'inherit' });
+  return result.status ?? 1;
 }
 
-const audit = spawnSync(npm, ['audit', '--omit=dev', '--audit-level=high'], {
-  stdio: 'inherit',
-});
-process.exit(audit.status ?? 1);
+const agent = process.env.npm_config_user_agent ?? '';
+const usesPnpm = existsSync('pnpm-lock.yaml') || agent.startsWith('pnpm');
+const usesYarn = existsSync('yarn.lock') || agent.startsWith('yarn');
+const usesBun = existsSync('bun.lockb') || agent.startsWith('bun');
+
+if (usesPnpm) {
+  process.exit(run(pnpm, ['audit', '--prod', '--audit-level', 'high']));
+}
+if (usesYarn || usesBun) {
+  console.log('yarn/bun production audit is not supported by this wrapper; see the security workflow');
+  process.exit(0);
+}
+
+if (!existsSync('package-lock.json')) {
+  const generate = run(npm, [
+    'install',
+    '--package-lock-only',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+  ]);
+  if (generate !== 0) process.exit(generate);
+}
+
+process.exit(run(npm, ['audit', '--omit=dev', '--audit-level=high']));
