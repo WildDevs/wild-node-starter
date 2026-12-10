@@ -461,6 +461,7 @@ jobs:
           rm -rf /tmp/prisma-dialect
           node packages/wild-node-starter/index.mjs --name "Prisma Dialect" \
             --slug prisma-dialect --profile fastify-prisma --dialect postgres \
+            --db-url "$DATABASE_URL" \
             --source . --target /tmp/prisma-dialect --no-install
           cd /tmp/prisma-dialect
           npm install --no-audit --no-fund
@@ -495,6 +496,7 @@ jobs:
           rm -rf /tmp/prisma-dialect
           node packages/wild-node-starter/index.mjs --name "Prisma Dialect" \
             --slug prisma-dialect --profile fastify-prisma --dialect mysql \
+            --db-url "$DATABASE_URL" \
             --source . --target /tmp/prisma-dialect --no-install
           cd /tmp/prisma-dialect
           npm install --no-audit --no-fund
