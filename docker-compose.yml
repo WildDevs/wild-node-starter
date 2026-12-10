@@ -1,0 +1,34 @@
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      DATABASE_DIALECT: postgres
+      DATABASE_URL: postgres://app:app@db:5432/app
+      AUTH_MODE: session
+      SESSION_TTL_HOURS: '12'
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ['sh', '-c', 'node dist/scripts/migrate.js && node dist/server.js']
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db-data:

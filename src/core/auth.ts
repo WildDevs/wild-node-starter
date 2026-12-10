@@ -1,3 +1,4 @@
+import { AppError } from './errors.js';
 import type { Logger } from './logger.js';
 import type { HttpRequest } from './ports/http.js';
 
@@ -22,6 +23,22 @@ export const anonymousPrincipal: Principal = Object.freeze({
 export interface AuthPort {
   authenticate(request: HttpRequest): Promise<Principal | null>;
   authorize(principal: Principal | null, permission?: string): boolean | Promise<boolean>;
+}
+
+/**
+ * Route guard: resolves the principal and enforces an optional permission.
+ * Throws 401 without a principal and 403 when the permission is missing.
+ */
+export async function requirePrincipal(
+  auth: AuthPort,
+  request: HttpRequest,
+  permission?: string,
+): Promise<Principal> {
+  const principal = await auth.authenticate(request);
+  if (principal === null) throw AppError.unauthorized();
+  const allowed = await auth.authorize(principal, permission);
+  if (!allowed) throw AppError.forbidden();
+  return principal;
 }
 
 export function createAllowAllAuth(options: {

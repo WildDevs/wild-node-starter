@@ -2,6 +2,7 @@ import { Op, QueryTypes } from 'sequelize';
 import { uuidv7 } from 'uuidv7';
 
 import type { MigrationArgs, Migration } from '../migrations/types.js';
+import { migration as rbacBaseline } from './002-rbac-baseline.js';
 
 /**
  * Seeders use the migration machinery (Umzug), so seeding runs once and is
@@ -45,4 +46,5 @@ const demoUsers: Migration = {
 
 export const seeders: Readonly<Record<string, Migration>> = {
   '001-demo-users': demoUsers,
+  '002-rbac-baseline': rbacBaseline,
 };

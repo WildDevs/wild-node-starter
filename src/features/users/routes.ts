@@ -1,4 +1,5 @@
 import { defineRoute, type RouteDefinition } from '../../core/ports/http.js';
+import { requirePrincipal, type AuthPort } from '../../core/auth.js';
 
 import type { UserRecord, UsersService } from './users.repository.js';
 import {
@@ -23,13 +24,17 @@ function toUserResponse(user: UserRecord): UserResponse {
   };
 }
 
-export function usersRoutes(deps: { service: UsersService }): RouteDefinition[] {
+export function usersRoutes(deps: {
+  service: UsersService;
+  auth: AuthPort;
+}): RouteDefinition[] {
   return [
     defineRoute<CreateUserBody>({
       method: 'POST',
       path: '/api/v1/users',
       schema: { body: createUserBodySchema },
       handler: async (request) => {
+        await requirePrincipal(deps.auth, request, 'users:write');
         const user = await deps.service.create(request.body);
         return {
           status: 201,
@@ -43,6 +48,7 @@ export function usersRoutes(deps: { service: UsersService }): RouteDefinition[] 
       path: '/api/v1/users',
       schema: { query: listUsersQuerySchema },
       handler: async (request) => {
+        await requirePrincipal(deps.auth, request, 'users:read');
         const page = await deps.service.list(request.query);
         return {
           status: 200,
@@ -55,6 +61,7 @@ export function usersRoutes(deps: { service: UsersService }): RouteDefinition[] 
       path: '/api/v1/users/:id',
       schema: { params: userIdParamsSchema },
       handler: async (request) => {
+        await requirePrincipal(deps.auth, request, 'users:read');
         const user = await deps.service.getById(request.params.id ?? '');
         return { status: 200, body: toUserResponse(user) };
       },

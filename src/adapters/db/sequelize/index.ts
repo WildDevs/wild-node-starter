@@ -10,10 +10,18 @@ import type {
   MigrationSummary,
   TransactionScope,
 } from '../../../core/ports/db.js';
+import {
+  associateRbacModels,
+  defineRbacModels,
+  type PermissionModel,
+  type RoleModel,
+  type SessionModel,
+} from './models/rbac.js';
 import { defineUserModel, type UserModelStatic } from './models/user.js';
 import { migrations } from './migrations/index.js';
 import type { MigrationContext } from './migrations/types.js';
 import { seeders } from './seeders/index.js';
+import type { QueryInterface } from 'sequelize';
 
 /**
  * Sequelize implementation of the DatabasePort. Owns the connection, the
@@ -23,17 +31,23 @@ import { seeders } from './seeders/index.js';
 export interface SequelizeDatabaseOptions {
   readonly config: DatabaseConfig;
   readonly logger: Logger;
+  readonly environment?: 'development' | 'test' | 'production';
 }
 
 export class SequelizeDatabase implements DatabasePort {
   readonly dialect: DatabaseDialect;
   private readonly sequelize: Sequelize;
   private readonly logger: Logger;
+  private readonly environment: 'development' | 'test' | 'production';
   private userModelInstance: UserModelStatic | undefined;
+  private roleModelInstance: RoleModel | undefined;
+  private permissionModelInstance: PermissionModel | undefined;
+  private sessionModelInstance: SessionModel | undefined;
 
   constructor(options: SequelizeDatabaseOptions) {
     this.dialect = options.config.dialect;
     this.logger = options.logger;
+    this.environment = options.environment ?? 'development';
 
     const logging = (message: string): void => {
       this.logger.debug({ sql: message }, 'sequelize');
@@ -62,6 +76,31 @@ export class SequelizeDatabase implements DatabasePort {
     return this.userModelInstance;
   }
 
+  get roleModel(): RoleModel {
+    if (this.roleModelInstance === undefined) {
+      throw new Error('database is not connected');
+    }
+    return this.roleModelInstance;
+  }
+
+  get permissionModel(): PermissionModel {
+    if (this.permissionModelInstance === undefined) {
+      throw new Error('database is not connected');
+    }
+    return this.permissionModelInstance;
+  }
+
+  get sessionModel(): SessionModel {
+    if (this.sessionModelInstance === undefined) {
+      throw new Error('database is not connected');
+    }
+    return this.sessionModelInstance;
+  }
+
+  get queryInterface(): QueryInterface {
+    return this.sequelize.getQueryInterface();
+  }
+
   get native(): Sequelize {
     return this.sequelize;
   }
@@ -74,6 +113,11 @@ export class SequelizeDatabase implements DatabasePort {
       await this.sequelize.query('PRAGMA foreign_keys = ON');
     }
     this.userModelInstance = defineUserModel(this.sequelize);
+    const rbac = defineRbacModels(this.sequelize);
+    associateRbacModels(this.userModelInstance, rbac);
+    this.roleModelInstance = rbac.role;
+    this.permissionModelInstance = rbac.permission;
+    this.sessionModelInstance = rbac.session;
   }
 
   async close(): Promise<void> {
@@ -102,6 +146,7 @@ export class SequelizeDatabase implements DatabasePort {
     const context: MigrationContext = {
       queryInterface: this.sequelize.getQueryInterface(),
       sequelize: this.sequelize,
+      environment: this.environment,
     };
 
     const umzug = new Umzug<MigrationContext>({

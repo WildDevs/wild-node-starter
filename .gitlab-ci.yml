@@ -1,0 +1,26 @@
+stages:
+  - quality
+  - dialect
+
+quality:
+  stage: quality
+  image: node:26-bookworm
+  script:
+    - npm install
+    - npm run ci
+
+dialect:postgres:
+  stage: dialect
+  image: node:26-bookworm
+  services:
+    - name: postgres:17
+      alias: db
+  variables:
+    POSTGRES_USER: app
+    POSTGRES_PASSWORD: app
+    POSTGRES_DB: app
+    DATABASE_DIALECT: postgres
+    DATABASE_URL: postgres://app:app@db:5432/app
+  script:
+    - npm install
+    - npm run test:dialect

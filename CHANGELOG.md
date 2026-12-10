@@ -4,17 +4,28 @@ All notable changes to this project are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-10
 
 ### Added
 
 - Repository scaffold: strict TypeScript, ESLint, Prettier, Vitest, CI script.
 - Core layer: validated environment config, structured logging, problem+json
-  error model, pagination helpers, ports for HTTP, database and auth.
+  error model, pagination helpers, ports for HTTP, database, auth and
+  password hashing, cookie helpers.
 - Fastify HTTP adapter and Sequelize database adapter (SQLite, Postgres,
-  MySQL, MariaDB) with explicit migration registry and demo users module.
+  MySQL, MariaDB) with explicit migration registry, seeders and transactions.
 - Health endpoints `/healthz` and `/readyz`.
-- Setup wizard (`scripts/setup.sh` plus `scripts/mount.mjs`): rebrands the
-  kit, mounts a profile, writes `.env`, pins the package manager and offers a
-  fresh git history.
-- Plan and architecture decision records under `docs/`.
+- Users feature with pagination, UUIDv7 keys and permission guards.
+- RBAC pack behind `AUTH_MODE=session`: argon2id hashes, server-side sessions,
+  roles, permissions, login/logout/me routes, baseline seeder, `user:create`
+  script, timing-equalized login and dialect-portable schema.
+- Setup wizard (`scripts/setup.sh`, `scripts/setup.ps1`, `scripts/mount.mjs`):
+  rebrands the kit, mounts a profile, writes `.env`, pins the package manager
+  and offers a fresh git history.
+- CI: GitHub Actions (quality matrix on Node 24 and 26, Postgres, MySQL and
+  MariaDB conformance jobs), GitLab CI and Gitea Actions.
+- Docker: multi-stage image with healthcheck, compose file with Postgres and
+  migrations on startup.
+- Agent layer vendoring: `scripts/add-agent-kit.mjs` with checksum manifest
+  and drift check.
+- Architecture decision records 0001-0008, plan, composition and auth docs.

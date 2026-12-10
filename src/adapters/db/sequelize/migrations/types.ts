@@ -9,6 +9,8 @@ import type { QueryInterface, Sequelize } from 'sequelize';
 export interface MigrationContext {
   readonly queryInterface: QueryInterface;
   readonly sequelize: Sequelize;
+  /** Populated by the database adapter; seeders use it for dev-only data. */
+  readonly environment: 'development' | 'test' | 'production';
 }
 
 export interface MigrationArgs {

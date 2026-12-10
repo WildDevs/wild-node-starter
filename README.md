@@ -2,9 +2,10 @@
 
 Enterprise-grade Node.js starter: TypeScript strict, Fastify 5, Sequelize 6
 with SQLite, Postgres, MySQL and MariaDB, ports and adapters, problem+json,
-structured logging, OpenAPI, tests and CI.
+cookie sessions with RBAC, structured logging, tests, Docker and CI for
+GitHub, GitLab and Gitea.
 
-Work in progress. The v1.0.0 scope and the composition model are defined in
+The v1.0.0 scope and the composition model are defined in
 [docs/plan.md](docs/plan.md); decisions live in [docs/adr/](docs/adr/).
 
 ## Quick start
@@ -20,19 +21,63 @@ npm run db:migrate
 npm run dev
 ```
 
-Without flags, `./scripts/setup.sh` asks for the values. Profiles live in
-`profiles/*.json`; `fastify-sequelize` is the v1 default. The RBAC profile
-arrives with the RBAC feature pack (P3).
+Without flags, `./scripts/setup.sh` asks for the values. Windows: the same
+wizard exists as `scripts/setup.ps1`; both call `scripts/mount.mjs`.
 
 The API listens on `http://127.0.0.1:3000`. `GET /healthz` reports liveness,
 `GET /readyz` reports database readiness.
 
 ## Profiles
 
-| Profile | Status |
-| --- | --- |
-| `fastify-sequelize` | supported (CI) |
-| `fastify-sequelize-rbac` | planned (P3) |
+A profile picks the adapters and the auth mode. Only profiles that pass CI are
+supported.
+
+| Profile | HTTP | Database | Auth |
+| --- | --- | --- | --- |
+| `fastify-sequelize` | Fastify 5 | Sequelize 6 | allow-all |
+| `fastify-sequelize-rbac` | Fastify 5 | Sequelize 6 | session + RBAC |
+
+## Authentication
+
+`AUTH_MODE=allow-all` (default) keeps API-only projects unauthenticated and
+warns loudly in production. `AUTH_MODE=session` enables cookie sessions with
+argon2id hashes, roles and permissions. Seed the baseline and log in:
+
+```bash
+npm run db:seed
+# dev admin: admin@example.com / admin-dev-password (never seeded in production)
+curl -c cookies.txt -X POST http://127.0.0.1:3000/api/v1/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"email":"admin@example.com","password":"admin-dev-password"}'
+curl -b cookies.txt http://127.0.0.1:3000/api/v1/users
+npm run user:create -- --email ops@example.com --password "long-password" --role admin
+```
+
+Details, permission catalog and CSRF notes: [docs/architecture/auth.md](docs/architecture/auth.md).
+
+## Docker
+
+```bash
+docker compose up --build
+```
+
+The image is multi-stage (`node:26-bookworm-slim`, production dependencies
+only, non-root user, healthcheck). Compose starts Postgres and runs migrations
+before the server.
+
+## Agentic layer (optional)
+
+The instruction layer of [wild-agentic-starter](https://github.com/WildDevs/wild-agentic-starter)
+(AGENTS.md, `docs/rules`, `docs/ai`, tool bridges) can be vendored into the
+project:
+
+```bash
+node scripts/add-agent-kit.mjs --source ../wild-agentic-starter
+node scripts/add-agent-kit.mjs --check   # drift check against .agent-kit.json
+```
+
+Only the instruction layer is copied; the kit's forge CI and issue templates
+stay out.
 
 ## Scripts
 
@@ -45,9 +90,24 @@ The API listens on `http://127.0.0.1:3000`. `GET /healthz` reports liveness,
 | `npm run typecheck` | tsc without emit |
 | `npm run test` | Vitest test suite |
 | `npm run test:coverage` | tests with coverage gate |
+| `npm run test:dialect` | dialect conformance against `DATABASE_URL` |
 | `npm run db:migrate` | apply migrations |
 | `npm run db:seed` | apply seeders |
+| `npm run user:create` | create a login with a role |
 | `npm run ci` | lint, typecheck, test, build |
+
+## Architecture
+
+```
+src/core/       ports, config, errors, logging, auth contract
+src/features/   users, auth (services, routes, repository ports)
+src/adapters/   fastify, sequelize, argon2, session auth
+src/compose.ts  the only module that wires adapters
+```
+
+Rules: features never import Fastify or Sequelize; adapters implement ports;
+migrations stay dialect-portable; UUIDv7 keys are generated in the service
+layer. See [docs/architecture/composition.md](docs/architecture/composition.md).
 
 ## License
 

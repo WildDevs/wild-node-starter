@@ -19,12 +19,17 @@ export const logLevels = [
 ] as const;
 export type LogLevel = (typeof logLevels)[number];
 
+export const authModes = ['allow-all', 'session'] as const;
+export type AuthMode = (typeof authModes)[number];
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().min(1).default('127.0.0.1'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(logLevels).default('info'),
+    AUTH_MODE: z.enum(authModes).default('allow-all'),
+    SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
     DATABASE_DIALECT: z.enum(databaseDialects).default('sqlite'),
     DATABASE_URL: z.string().min(1).optional(),
     SQLITE_PATH: z.string().min(1).default('./data/app.sqlite'),
@@ -51,6 +56,8 @@ export interface AppConfig {
   readonly host: string;
   readonly port: number;
   readonly logLevel: LogLevel;
+  readonly authMode: AuthMode;
+  readonly sessionTtlHours: number;
   readonly database: DatabaseConfig;
   readonly corsOrigins: readonly string[];
 }
@@ -85,6 +92,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     host: env.HOST,
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
+    authMode: env.AUTH_MODE,
+    sessionTtlHours: env.SESSION_TTL_HOURS,
     database: Object.freeze({
       dialect: env.DATABASE_DIALECT,
       url: env.DATABASE_URL,

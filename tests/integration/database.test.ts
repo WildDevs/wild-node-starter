@@ -17,15 +17,16 @@ describe('database adapter', () => {
     const { db, users } = await createTestApp();
     try {
       const first = await db.seed();
-      expect(first.applied).toEqual(['001-demo-users']);
+      expect(first.applied).toEqual(['001-demo-users', '002-rbac-baseline']);
 
       const second = await db.seed();
       expect(second.applied).toEqual([]);
 
       const listed = await users.list({ limit: 10, offset: 0 });
-      expect(listed.total).toBe(2);
+      expect(listed.total).toBe(3);
       expect(listed.rows.map((user) => user.email).sort()).toEqual([
         'ada@example.com',
+        'admin@example.com',
         'demo@example.com',
       ]);
     } finally {

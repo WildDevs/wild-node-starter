@@ -9,6 +9,8 @@ export interface UserAttributes {
   readonly id: string;
   readonly email: string;
   readonly name: string;
+  /** Set only for users that can log in; null for API-only records. */
+  readonly passwordHash?: string | null;
 }
 
 /** Full row shape including Sequelize-managed timestamps. */
@@ -37,6 +39,11 @@ export function defineUserModel(sequelize: Sequelize): UserModelStatic {
       name: {
         type: DataTypes.STRING(120),
         allowNull: false,
+      },
+      passwordHash: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        field: 'password_hash',
       },
     },
     {
