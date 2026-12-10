@@ -34,8 +34,8 @@ const DB_DEPENDENCIES = {
     devDependencies: ['@types/better-sqlite3'],
   },
   prisma: {
-    dependencies: ['@prisma/client'],
-    devDependencies: ['prisma'],
+    dependencies: ['@prisma/client', 'prisma'],
+    devDependencies: [],
   },
 };
 const ALL_DB_DEPENDENCIES = {
