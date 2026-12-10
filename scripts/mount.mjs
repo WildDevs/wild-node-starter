@@ -176,12 +176,16 @@ async function pruneAdapters(keepHttp, keepDb) {
   }
 
   // Adapter-specific conformance tests reference the removed adapter.
-  if (keepDb !== 'sequelize') {
-    await rm(path.join(ROOT, 'tests/integration/database-conformance.test.ts'), { force: true });
-  }
-  if (keepDb !== 'kysely') {
-    await rm(path.join(ROOT, 'tests/integration/kysely-conformance.test.ts'), { force: true });
-    await rm(path.join(ROOT, 'tests/integration/kysely-repositories.test.ts'), { force: true });
+  const adapterTests = {
+    sequelize: ['database-conformance.test.ts'],
+    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
+    drizzle: ['drizzle-conformance.test.ts'],
+  };
+  for (const [adapter, files] of Object.entries(adapterTests)) {
+    if (adapter === keepDb) continue;
+    for (const file of files) {
+      await rm(path.join(ROOT, 'tests/integration', file), { force: true });
+    }
   }
   return removed;
 }
