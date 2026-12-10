@@ -1,8 +1,7 @@
 import { uuidv7 } from 'uuidv7';
 
 import { Argon2PasswordHasher } from '../adapters/crypto/argon2-hasher.js';
-import { SequelizeDatabase } from '../adapters/db/sequelize/index.js';
-import { SequelizeAuthRepository } from '../adapters/db/sequelize/repositories/auth.js';
+import { createActiveDatabase } from '../adapters/db/active.js';
 import { loadConfig } from '../core/config/env.js';
 import { createLogger } from '../core/logger.js';
 
@@ -36,26 +35,17 @@ async function main(): Promise<void> {
 
   const config = loadConfig();
   const logger = createLogger({ level: config.logLevel, environment: config.environment });
-  const db = new SequelizeDatabase({
+  const { db, auth } = await createActiveDatabase({
     config: config.database,
     logger,
     environment: config.environment,
   });
 
   try {
-    await db.connect();
     await db.migrate();
-
-    const repository = new SequelizeAuthRepository({
-      userModel: db.userModel,
-      roleModel: db.roleModel,
-      permissionModel: db.permissionModel,
-      sessionModel: db.sessionModel,
-      queryInterface: db.queryInterface,
-    });
     const hasher = new Argon2PasswordHasher();
 
-    await repository.createUserWithRole({
+    await auth.createUserWithRole({
       id: uuidv7(),
       email: email.trim().toLowerCase(),
       name,

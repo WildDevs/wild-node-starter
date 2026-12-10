@@ -83,6 +83,24 @@ jobs:
           npm install --no-audit --no-fund
           npm run ci
 
+  kysely:
+    name: kysely profile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - run: |
+          set -e
+          rm -rf /tmp/kysely-profile
+          node packages/wild-node-starter/index.mjs --name "Kysely Profile" \
+            --slug kysely-profile --profile fastify-kysely --views ejs \
+            --source . --target /tmp/kysely-profile --no-install
+          cd /tmp/kysely-profile
+          npm install --no-audit --no-fund
+          npm run ci
+
   postgres:
     name: dialect postgres
     runs-on: ubuntu-latest

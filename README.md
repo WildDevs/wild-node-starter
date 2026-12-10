@@ -53,6 +53,11 @@ supported.
 | `fastify-sequelize-rbac` | Fastify 5 | Sequelize 6 | session + RBAC | none |
 | `fastify-sequelize-<engine>` | Fastify 5 | Sequelize 6 | allow-all | ejs, eta, twig, dot or jsx |
 | `express-sequelize` | Express 5 | Sequelize 6 | allow-all | none (combine with `--views`) |
+| `fastify-kysely` | Fastify 5 | Kysely 0.29 | allow-all | none (combine with `--views`) |
+
+Database adapters: Sequelize covers all four dialects; Kysely covers SQLite,
+Postgres and MySQL (MariaDB is rejected with a clear error until a driver
+integration lands). Both pass the shared conformance suite.
 
 ## Authentication
 

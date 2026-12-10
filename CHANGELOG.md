@@ -8,6 +8,12 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Kysely adapter completed for the supported dialects: users and auth
+  repositories (roles/permissions via joins, sessions, role assignment), the
+  RBAC baseline seeder with argon2 dev admin, and the database composition
+  seam (`src/adapters/db/active.ts`) that mount rewrites; new profile
+  fastify-kysely and CI job "kysely profile" running the full suite on a
+  scaffolded Kysely project. MariaDB stays unsupported by this adapter.
 - Kysely database adapter (Kysely 0.29, better-sqlite3/pg/mysql2) implementing
   the DatabasePort for sqlite, postgres and mysql with explicit per-dialect
   DDL, Kysely Migrator bookkeeping for migrations and seeders, and the shared

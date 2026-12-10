@@ -18,6 +18,18 @@ const SKIP_FILES = new Set(['scripts/mount.mjs', 'scripts/setup.sh']);
 
 const VIEW_ENGINES = ['ejs', 'eta', 'twig', 'dot', 'jsx'];
 const HTTP_ADAPTERS = ['fastify', 'express'];
+const DB_ADAPTERS = ['sequelize', 'kysely'];
+const DB_DEPENDENCIES = {
+  sequelize: { dependencies: ['sequelize', 'sqlite3', 'umzug'], devDependencies: [] },
+  kysely: {
+    dependencies: ['kysely', 'better-sqlite3'],
+    devDependencies: ['@types/better-sqlite3'],
+  },
+};
+const ALL_DB_DEPENDENCIES = {
+  dependencies: ['sequelize', 'sqlite3', 'umzug', 'kysely', 'better-sqlite3'],
+  devDependencies: ['@types/better-sqlite3'],
+};
 const HTTP_DEPENDENCIES = {
   fastify: { dependencies: ['fastify'], devDependencies: [] },
   express: {
@@ -135,7 +147,7 @@ async function loadProfile(profileName) {
   if (!existsSync(file)) fail(`profile not found: profiles/${profileName}.json`);
   const profile = JSON.parse(await readFile(file, 'utf8'));
   if (!HTTP_ADAPTERS.includes(profile.http)) fail(`unsupported http adapter: ${profile.http}`);
-  if (profile.db !== 'sequelize') fail(`unsupported db adapter: ${profile.db}`);
+  if (!DB_ADAPTERS.includes(profile.db)) fail(`unsupported db adapter: ${profile.db}`);
   if (profile.features.length > 0) {
     fail(`unknown profile features: ${profile.features.join(', ')}`);
   }
@@ -166,9 +178,11 @@ async function pruneAdapters(keepHttp, keepDb) {
   // Adapter-specific conformance tests reference the removed adapter.
   if (keepDb !== 'sequelize') {
     await rm(path.join(ROOT, 'tests/integration/database-conformance.test.ts'), { force: true });
+    await rm(path.join(ROOT, 'tests/integration/dialects.test.ts'), { force: true });
   }
   if (keepDb !== 'kysely') {
     await rm(path.join(ROOT, 'tests/integration/kysely-conformance.test.ts'), { force: true });
+    await rm(path.join(ROOT, 'tests/integration/kysely-repositories.test.ts'), { force: true });
   }
   return removed;
 }
@@ -365,6 +379,97 @@ async function applyHttpLayer(http) {
   await writeFile(file, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 }
 
+function dbActiveSource(dbAdapter) {
+  const header = `import type { DatabaseConfig } from '../../core/config/env.js';
+import type { Logger } from '../../core/logger.js';
+import type { DatabasePort } from '../../core/ports/db.js';
+import type { AuthRepository } from '../../features/auth/auth.repository.js';
+import type { UsersRepository } from '../../features/users/users.repository.js';
+`;
+  const types = `
+export interface DatabaseBundle {
+  readonly db: DatabasePort;
+  readonly users: UsersRepository;
+  readonly auth: AuthRepository;
+}
+
+export interface ActiveDatabaseOptions {
+  readonly config: DatabaseConfig;
+  readonly logger: Logger;
+  readonly environment: 'development' | 'test' | 'production';
+}
+`;
+
+  if (dbAdapter === 'kysely') {
+    return `${header}
+import { KyselyDatabase } from './kysely/index.js';
+import { KyselyAuthRepository } from './kysely/repositories/auth.js';
+import { KyselyUsersRepository } from './kysely/repositories/users.js';
+${types}
+export async function createActiveDatabase(
+  options: ActiveDatabaseOptions,
+): Promise<DatabaseBundle> {
+  const db = new KyselyDatabase({
+    config: options.config,
+    logger: options.logger,
+    environment: options.environment,
+  });
+  await db.connect();
+  return {
+    db,
+    users: new KyselyUsersRepository(db.native),
+    auth: new KyselyAuthRepository(db.native),
+  };
+}
+`;
+  }
+
+  return `${header}
+import { SequelizeDatabase } from './sequelize/index.js';
+import { SequelizeAuthRepository } from './sequelize/repositories/auth.js';
+import { SequelizeUsersRepository } from './sequelize/repositories/users.js';
+${types}
+export async function createActiveDatabase(
+  options: ActiveDatabaseOptions,
+): Promise<DatabaseBundle> {
+  const db = new SequelizeDatabase({
+    config: options.config,
+    logger: options.logger,
+    environment: options.environment,
+  });
+  await db.connect();
+
+  return {
+    db,
+    users: new SequelizeUsersRepository(db.userModel),
+    auth: new SequelizeAuthRepository({
+      userModel: db.userModel,
+      roleModel: db.roleModel,
+      permissionModel: db.permissionModel,
+      sessionModel: db.sessionModel,
+      queryInterface: db.queryInterface,
+    }),
+  };
+}
+`;
+}
+
+async function applyDbLayer(dbAdapter) {
+  await writeFile(path.join(ROOT, 'src/adapters/db/active.ts'), dbActiveSource(dbAdapter), 'utf8');
+
+  const file = path.join(ROOT, 'package.json');
+  const pkg = JSON.parse(await readFile(file, 'utf8'));
+  const keep = DB_DEPENDENCIES[dbAdapter];
+  for (const scope of ['dependencies', 'devDependencies']) {
+    const section = pkg[scope];
+    if (section === undefined) continue;
+    for (const name of ALL_DB_DEPENDENCIES[scope]) {
+      if (!keep[scope].includes(name)) delete section[name];
+    }
+  }
+  await writeFile(file, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+}
+
 async function writeEnv({ dialect, port, dbUrl, authMode }) {
   const lines = [
     '# Generated by scripts/setup.sh. Never commit real values.',
@@ -462,6 +567,7 @@ async function main() {
   const rebranded = await rebrand(options.name, options.slug);
   const removed = await pruneAdapters(profile.http, profile.db);
   await applyHttpLayer(profile.http);
+  await applyDbLayer(profile.db);
   const views = options.views ?? profile.views ?? 'none';
   if (views !== 'none' && !VIEW_ENGINES.includes(views)) {
     fail(`unknown view engine: ${views} (have: ${VIEW_ENGINES.join(', ')})`);

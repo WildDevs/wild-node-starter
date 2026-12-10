@@ -1,9 +1,7 @@
 import { createSessionAuth } from './adapters/auth/session/index.js';
 import { Argon2PasswordHasher } from './adapters/crypto/argon2-hasher.js';
+import { createActiveDatabase } from './adapters/db/active.js';
 import { createActiveViewEngine } from './adapters/view/active.js';
-import { SequelizeDatabase } from './adapters/db/sequelize/index.js';
-import { SequelizeAuthRepository } from './adapters/db/sequelize/repositories/auth.js';
-import { SequelizeUsersRepository } from './adapters/db/sequelize/repositories/users.js';
 import { createApp } from './compose.js';
 import { createAllowAllAuth, type AuthPort } from './core/auth.js';
 import { ConfigError, loadConfig } from './core/config/env.js';
@@ -19,21 +17,10 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger({ level: config.logLevel, environment: config.environment });
 
-  const db = new SequelizeDatabase({
+  const { db, users, auth: authRepository } = await createActiveDatabase({
     config: config.database,
     logger,
     environment: config.environment,
-  });
-  await db.connect();
-
-  const users = new SequelizeUsersRepository(db.userModel);
-
-  const authRepository = new SequelizeAuthRepository({
-    userModel: db.userModel,
-    roleModel: db.roleModel,
-    permissionModel: db.permissionModel,
-    sessionModel: db.sessionModel,
-    queryInterface: db.queryInterface,
   });
 
   let auth: AuthPort;

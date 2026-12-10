@@ -1,4 +1,5 @@
 import BetterSqlite3 from 'better-sqlite3';
+import argon2 from 'argon2';
 import {
   Kysely,
   MysqlDialect,
@@ -47,11 +48,76 @@ function demoUsersSeeder(): Migration {
   };
 }
 
-const seederProvider: MigrationProvider = {
-  getMigrations(): Promise<Record<string, Migration>> {
-    return Promise.resolve({ '001-demo-users': demoUsersSeeder() });
-  },
+const RBAC_PERMISSIONS = [
+  ['users:read', 'List and read users'],
+  ['users:write', 'Create and modify users'],
+  ['roles:manage', 'Manage roles and permissions'],
+] as const;
+
+const RBAC_ROLES = [
+  ['admin', 'Full access'],
+  ['member', 'Read-only access to users'],
+] as const;
+
+const ROLE_GRANTS: Readonly<Record<string, readonly string[]>> = {
+  admin: ['users:read', 'users:write', 'roles:manage'],
+  member: ['users:read'],
 };
+
+function rbacBaselineSeeder(environment: 'development' | 'test' | 'production'): Migration {
+  return {
+    async up(db: StarterKysely): Promise<void> {
+      const now = new Date().toISOString();
+      for (const [code, description] of RBAC_PERMISSIONS) {
+        await sql`insert into permissions (id, code, description) values (${uuidv7()}, ${code}, ${description})`.execute(db);
+      }
+      for (const [name, description] of RBAC_ROLES) {
+        await sql`insert into roles (id, name, description) values (${uuidv7()}, ${name}, ${description})`.execute(db);
+      }
+      const roles = await db.selectFrom('roles').select(['id', 'name']).execute();
+      const permissions = await db.selectFrom('permissions').select(['id', 'code']).execute();
+      const roleId = new Map(roles.map((row) => [row.name, row.id]));
+      const permissionId = new Map(permissions.map((row) => [row.code, row.id]));
+
+      for (const [roleName, codes] of Object.entries(ROLE_GRANTS)) {
+        const role = roleId.get(roleName);
+        if (role === undefined) continue;
+        for (const code of codes) {
+          const permission = permissionId.get(code);
+          if (permission === undefined) continue;
+          await sql`insert into role_permissions (role_id, permission_id) values (${role}, ${permission})`.execute(db);
+        }
+      }
+
+      if (environment === 'production') return;
+      const adminRole = roleId.get('admin');
+      if (adminRole === undefined) return;
+      const adminId = uuidv7();
+      const passwordHash = await argon2.hash('admin-dev-password', { type: argon2.argon2id });
+      await sql`
+        insert into users (id, email, name, password_hash, created_at, updated_at)
+        values (${adminId}, 'admin@example.com', 'Admin User', ${passwordHash}, ${now}, ${now})
+      `.execute(db);
+      await sql`insert into user_roles (user_id, role_id) values (${adminId}, ${adminRole})`.execute(db);
+    },
+    async down(db: StarterKysely): Promise<void> {
+      await sql`delete from users where email = 'admin@example.com'`.execute(db);
+      await sql`delete from roles where name in ('admin', 'member')`.execute(db);
+      await sql`delete from permissions where code in ('users:read', 'users:write', 'roles:manage')`.execute(db);
+    },
+  };
+}
+
+function seederProvider(environment: 'development' | 'test' | 'production'): MigrationProvider {
+  return {
+    getMigrations(): Promise<Record<string, Migration>> {
+      return Promise.resolve({
+        '001-demo-users': demoUsersSeeder(),
+        '002-rbac-baseline': rbacBaselineSeeder(environment),
+      });
+    },
+  };
+}
 
 export interface KyselyDatabaseOptions {
   readonly config: DatabaseConfig;
@@ -83,12 +149,14 @@ export class KyselyDatabase implements DatabasePort {
   readonly dialect: DatabaseDialect;
   private readonly config: DatabaseConfig;
   private readonly logger: Logger;
+  private readonly environment: 'development' | 'test' | 'production';
   private db: StarterKysely | undefined;
 
   constructor(options: KyselyDatabaseOptions) {
     this.dialect = options.config.dialect;
     this.config = options.config;
     this.logger = options.logger;
+    this.environment = options.environment ?? 'development';
   }
 
   get native(): StarterKysely {
@@ -120,7 +188,7 @@ export class KyselyDatabase implements DatabasePort {
       'seeder',
       new Migrator({
         db: this.native,
-        provider: seederProvider,
+        provider: seederProvider(this.environment),
         migrationTableName: SEEDERS_TABLE,
         migrationLockTableName: SEEDERS_LOCK,
       }),

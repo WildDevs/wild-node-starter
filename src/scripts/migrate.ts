@@ -1,4 +1,4 @@
-import { SequelizeDatabase } from '../adapters/db/sequelize/index.js';
+import { createActiveDatabase } from '../adapters/db/active.js';
 import { loadConfig } from '../core/config/env.js';
 import { createLogger } from '../core/logger.js';
 
@@ -9,10 +9,13 @@ import { createLogger } from '../core/logger.js';
 
 const config = loadConfig();
 const logger = createLogger({ level: config.logLevel, environment: config.environment });
-const db = new SequelizeDatabase({ config: config.database, logger });
+const { db } = await createActiveDatabase({
+  config: config.database,
+  logger,
+  environment: config.environment,
+});
 
 try {
-  await db.connect();
   const result = await db.migrate();
   logger.info({ applied: result.applied, dialect: config.database.dialect }, 'migrations applied');
 } finally {

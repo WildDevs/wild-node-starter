@@ -1,0 +1,9 @@
+{
+  "name": "fastify-kysely",
+  "http": "fastify",
+  "db": "kysely",
+  "dialect": "sqlite",
+  "auth": "allow-all",
+  "views": "none",
+  "features": []
+}
