@@ -8,6 +8,10 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Password policy for operator-created accounts: minimum 12 characters,
+  at least three of lowercase/uppercase/digit/symbol, rejection of common
+  passwords, repeated characters and account-identifying substrings; enforced
+  by `npm run user:create`.
 - Session management: `GET /api/v1/auth/sessions` lists the caller's active
   sessions (hash-prefix ids, timestamps), `DELETE /api/v1/auth/sessions`
   revokes all sessions with an optional `keepCurrent=false`, expired sessions

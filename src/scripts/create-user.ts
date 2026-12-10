@@ -4,6 +4,7 @@ import { Argon2PasswordHasher } from '../adapters/crypto/argon2-hasher.js';
 import { createActiveDatabase } from '../adapters/db/active.js';
 import { loadConfig } from '../core/config/env.js';
 import { createLogger } from '../core/logger.js';
+import { assertPassword } from '../core/password-policy.js';
 
 /**
  * Creates a user with a password and a role. Intended for operators and
@@ -30,6 +31,15 @@ async function main(): Promise<void> {
   }
   if (password.length < 8) {
     console.error('password must be at least 8 characters');
+    process.exit(2);
+  }
+  try {
+    assertPassword(password, { email, name });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    if (error instanceof Error && 'detail' in error) {
+      console.error(String((error as { detail?: string }).detail ?? ''));
+    }
     process.exit(2);
   }
 
