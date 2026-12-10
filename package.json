@@ -72,7 +72,7 @@
     "ci": "npm run lint && npm run typecheck && npm run test && npm run openapi:check && npm run build && npm run audit:prod",
     "postinstall": "node scripts/prisma-generate.mjs",
     "prisma:generate": "prisma generate --schema src/adapters/db/prisma/schema.prisma",
-    "audit:prod": "npm audit --omit=dev --audit-level=high"
+    "audit:prod": "node scripts/audit-prod.mjs"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
