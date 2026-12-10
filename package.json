@@ -1,6 +1,6 @@
 {
   "name": "wild-node-starter",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Enterprise-grade Node.js starter: TypeScript, Fastify, Sequelize, ports and adapters.",
   "repository": {
     "type": "git",
@@ -30,6 +30,9 @@
     "sqlite3": true,
     "esbuild": true,
     "argon2": true
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["argon2", "esbuild", "sqlite3"]
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",

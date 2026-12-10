@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-10
+
+### Fixed
+
+- pnpm 10 ignored native build scripts (argon2, esbuild, sqlite3), which broke
+  the pnpm CI matrix. `package.json` now declares
+  `pnpm.onlyBuiltDependencies` so pnpm builds those three dependencies.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
