@@ -1,4 +1,4 @@
-import type { DataSource } from 'typeorm';
+import { LessThan, Not, type DataSource } from 'typeorm';
 
 import type {
   AuthRepository,
@@ -6,6 +6,7 @@ import type {
   CreateSessionInput,
   CreateUserWithRoleInput,
   SessionRecord,
+  SessionSummary,
 } from '../../../../features/auth/auth.repository.js';
 import { Permission, Role, RolePermission, Session, User, UserRole } from '../entities.js';
 
@@ -60,6 +61,33 @@ export class TypeOrmAuthRepository implements AuthRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     await this.dataSource.getRepository(Session).delete({ tokenHash });
+  }
+
+  async listSessions(userId: string): Promise<readonly SessionSummary[]> {
+    const sessions = await this.dataSource.getRepository(Session).find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+    return sessions.map((session) => ({
+      id: session.tokenHash.slice(0, 16),
+      createdAt: new Date(session.createdAt),
+      expiresAt: new Date(session.expiresAt),
+    }));
+  }
+
+  async revokeSessions(userId: string, exceptTokenHash?: string): Promise<number> {
+    const result = await this.dataSource.getRepository(Session).delete({
+      userId,
+      ...(exceptTokenHash === undefined ? {} : { tokenHash: Not(exceptTokenHash) }),
+    });
+    return result.affected ?? 0;
+  }
+
+  async deleteExpiredSessions(now: Date): Promise<number> {
+    const result = await this.dataSource.getRepository(Session).delete({
+      expiresAt: LessThan(now.toISOString()),
+    });
+    return result.affected ?? 0;
   }
 
   async createUserWithRole(input: CreateUserWithRoleInput): Promise<void> {

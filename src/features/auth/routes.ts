@@ -146,5 +146,58 @@ export function authRoutes(deps: {
         };
       },
     }),
+    defineRoute({
+      method: 'GET',
+      path: '/api/v1/auth/sessions',
+      handler: async (request) => {
+        const principal = await requirePrincipal(deps.auth, request);
+        const sessions = await deps.service.listSessions(principal.id);
+        return {
+          status: 200,
+          body: {
+            data: sessions.map((session) => ({
+              id: session.id,
+              createdAt: session.createdAt.toISOString(),
+              expiresAt: session.expiresAt.toISOString(),
+            })),
+          },
+        };
+      },
+    }),
+    defineRoute({
+      method: 'DELETE',
+      path: '/api/v1/auth/sessions',
+      handler: async (request) => {
+        const principal = await requirePrincipal(deps.auth, request);
+        const keepCurrent = (request.query as { keepCurrent?: string }).keepCurrent !== 'false';
+        const currentToken = parseCookies(request.headers.cookie)[cookie];
+        const revoked = await deps.service.revokeSessions(
+          principal.id,
+          keepCurrent ? currentToken : undefined,
+        );
+        await deps.audit?.record({
+          actorId: principal.id,
+          actorType: 'user',
+          action: 'session.revoked_all',
+          outcome: 'success',
+          metadata: { revoked, keepCurrent },
+          ...requestAuditMeta(request),
+        });
+        return {
+          status: 200,
+          headers: keepCurrent
+            ? {}
+            : {
+                'set-cookie': serializeCookie(cookie, '', {
+                  secure: deps.environment === 'production',
+                  sameSite: 'Lax',
+                  path: '/',
+                  maxAgeSeconds: 0,
+                }),
+              },
+          body: { revoked },
+        };
+      },
+    }),
   ];
 }

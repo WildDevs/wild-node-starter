@@ -33,11 +33,20 @@ export interface CreateUserWithRoleInput {
   readonly roleName: string;
 }
 
+export interface SessionSummary {
+  readonly id: string;
+  readonly createdAt: Date;
+  readonly expiresAt: Date;
+}
+
 export interface AuthRepository {
   findUserByEmail(email: string): Promise<AuthUserRecord | null>;
   createSession(input: CreateSessionInput): Promise<void>;
   findSession(tokenHash: string): Promise<SessionRecord | null>;
   deleteSession(tokenHash: string): Promise<void>;
+  listSessions(userId: string): Promise<readonly SessionSummary[]>;
+  revokeSessions(userId: string, exceptTokenHash?: string): Promise<number>;
+  deleteExpiredSessions(now: Date): Promise<number>;
   createUserWithRole(input: CreateUserWithRoleInput): Promise<void>;
 }
 

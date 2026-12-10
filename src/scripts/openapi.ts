@@ -61,6 +61,9 @@ const authRepository: AuthRepository = {
   createSession: unavailable,
   findSession: unavailable,
   deleteSession: unavailable,
+  listSessions: unavailable,
+  revokeSessions: unavailable,
+  deleteExpiredSessions: unavailable,
   createUserWithRole: unavailable,
 };
 

@@ -317,6 +317,54 @@
           }
         }
       }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "operationId": "get_api_v1_auth_sessions",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed (application/problem+json)"
+          },
+          "401": {
+            "description": "Unauthorized (application/problem+json)"
+          },
+          "403": {
+            "description": "Forbidden (application/problem+json)"
+          },
+          "404": {
+            "description": "Not found (application/problem+json)"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_api_v1_auth_sessions",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed (application/problem+json)"
+          },
+          "401": {
+            "description": "Unauthorized (application/problem+json)"
+          },
+          "403": {
+            "description": "Forbidden (application/problem+json)"
+          },
+          "404": {
+            "description": "Not found (application/problem+json)"
+          }
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { AppError } from '../../core/errors.js';
 import type { Principal } from '../../core/auth.js';
 import type { PasswordHasher } from '../../core/ports/password.js';
-import type { AuthRepository, LoginResult } from './auth.repository.js';
+import type { AuthRepository, LoginResult, SessionSummary } from './auth.repository.js';
 
 /**
  * Session auth service: credential check, opaque bearer tokens (only their
@@ -28,6 +28,8 @@ export interface AuthService {
   login(email: string, password: string): Promise<LoginResult>;
   resolve(token: string): Promise<Principal | null>;
   logout(token: string): Promise<void>;
+  listSessions(userId: string): Promise<readonly SessionSummary[]>;
+  revokeSessions(userId: string, currentToken?: string): Promise<number>;
 }
 
 export function hashToken(token: string): string {
@@ -71,6 +73,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
       const token = newToken();
       const tokenHash = hashToken(token);
       const expiresAt = new Date(now().getTime() + options.sessionTtlHours * 3_600_000);
+      await options.repository.deleteExpiredSessions(now());
       await options.repository.createSession({ tokenHash, userId: user.id, expiresAt });
 
       const principal = await principalFor(tokenHash);
@@ -84,6 +87,17 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
 
     async logout(token) {
       await options.repository.deleteSession(hashToken(token));
+    },
+
+    listSessions(userId) {
+      return options.repository.listSessions(userId);
+    },
+
+    revokeSessions(userId, currentToken) {
+      return options.repository.revokeSessions(
+        userId,
+        currentToken === undefined ? undefined : hashToken(currentToken),
+      );
     },
   };
 }

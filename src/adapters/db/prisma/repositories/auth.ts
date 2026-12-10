@@ -6,6 +6,7 @@ import type {
   CreateSessionInput,
   CreateUserWithRoleInput,
   SessionRecord,
+  SessionSummary,
 } from '../../../../features/auth/auth.repository.js';
 
 /**
@@ -64,6 +65,34 @@ export class PrismaAuthRepository implements AuthRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { tokenHash } });
+  }
+
+  async listSessions(userId: string): Promise<readonly SessionSummary[]> {
+    const sessions = await this.prisma.session.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { tokenHash: true, createdAt: true, expiresAt: true },
+    });
+    return sessions.map((session) => ({
+      id: session.tokenHash.slice(0, 16),
+      createdAt: session.createdAt,
+      expiresAt: session.expiresAt,
+    }));
+  }
+
+  async revokeSessions(userId: string, exceptTokenHash?: string): Promise<number> {
+    const result = await this.prisma.session.deleteMany({
+      where: {
+        userId,
+        ...(exceptTokenHash === undefined ? {} : { tokenHash: { not: exceptTokenHash } }),
+      },
+    });
+    return result.count;
+  }
+
+  async deleteExpiredSessions(now: Date): Promise<number> {
+    const result = await this.prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
+    return result.count;
   }
 
   async createUserWithRole(input: CreateUserWithRoleInput): Promise<void> {

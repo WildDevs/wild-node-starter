@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 
 import type {
   AuthRepository,
@@ -6,6 +6,7 @@ import type {
   CreateSessionInput,
   CreateUserWithRoleInput,
   SessionRecord,
+  SessionSummary,
 } from '../../../../features/auth/auth.repository.js';
 import type { StarterDatabase } from '../migrations.js';
 
@@ -78,6 +79,38 @@ export class KyselyAuthRepository implements AuthRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     await this.db.deleteFrom('sessions').where('token_hash', '=', tokenHash).execute();
+  }
+
+  async listSessions(userId: string): Promise<readonly SessionSummary[]> {
+    const result = await sql<{ token_hash: string; created_at: string; expires_at: string }>`
+      select token_hash, created_at, expires_at from sessions
+      where user_id = ${userId} order by created_at desc
+    `.execute(this.db);
+    return result.rows.map((row) => ({
+      id: row.token_hash.slice(0, 16),
+      createdAt: new Date(row.created_at),
+      expiresAt: new Date(row.expires_at),
+    }));
+  }
+
+  async revokeSessions(userId: string, exceptTokenHash?: string): Promise<number> {
+    const result =
+      exceptTokenHash === undefined
+        ? await this.db.deleteFrom('sessions').where('user_id', '=', userId).executeTakeFirst()
+        : await this.db
+            .deleteFrom('sessions')
+            .where('user_id', '=', userId)
+            .where('token_hash', '<>', exceptTokenHash)
+            .executeTakeFirst();
+    return Number(result.numDeletedRows ?? 0);
+  }
+
+  async deleteExpiredSessions(now: Date): Promise<number> {
+    const result = await this.db
+      .deleteFrom('sessions')
+      .where('expires_at', '<', now.toISOString())
+      .executeTakeFirst();
+    return Number(result.numDeletedRows ?? 0);
   }
 
   async createUserWithRole(input: CreateUserWithRoleInput): Promise<void> {

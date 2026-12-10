@@ -8,6 +8,11 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Session management: `GET /api/v1/auth/sessions` lists the caller's active
+  sessions (hash-prefix ids, timestamps), `DELETE /api/v1/auth/sessions`
+  revokes all sessions with an optional `keepCurrent=false`, expired sessions
+  are purged on every login, and revoke-all is audited as
+  `session.revoked_all`. Implemented in all five DB adapters.
 - RBAC management API across all five DB adapters: role and permission
   catalogs, role CRUD (create/update/delete, admin role protected, duplicate
   and unknown-permission validation), user-role assignment/revocation with

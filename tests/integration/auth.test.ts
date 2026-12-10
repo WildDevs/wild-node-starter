@@ -134,4 +134,52 @@ describe('session auth integration', () => {
       await app.db.close();
     }
   });
+
+  it('lists sessions and revokes all but the current one', async () => {
+    const app = await createTestApp({ authMode: 'session' });
+    try {
+      await app.db.seed();
+      const first = await login(app, 'admin@example.com', 'admin-dev-password');
+      const firstCookie = cookieHeader(first.headers['set-cookie']);
+      const firstCsrf = first.json<{ csrfToken: string }>().csrfToken;
+
+      const second = await login(app, 'admin@example.com', 'admin-dev-password');
+      const secondCookie = cookieHeader(second.headers['set-cookie']);
+
+      const sessions = await app.server.inject({
+        method: 'GET',
+        url: '/api/v1/auth/sessions',
+        headers: { cookie: firstCookie },
+      });
+      expect(sessions.status).toBe(200);
+      expect(
+        sessions.json<{ data: { id: string; createdAt: string; expiresAt: string }[] }>().data
+          .length,
+      ).toBeGreaterThanOrEqual(2);
+
+      const revoked = await app.server.inject({
+        method: 'DELETE',
+        url: '/api/v1/auth/sessions?keepCurrent=true',
+        headers: { cookie: firstCookie, 'x-csrf-token': firstCsrf },
+      });
+      expect(revoked.status).toBe(200);
+      expect(revoked.json<{ revoked: number }>().revoked).toBeGreaterThanOrEqual(1);
+
+      const oldSession = await app.server.inject({
+        method: 'GET',
+        url: '/api/v1/auth/me',
+        headers: { cookie: secondCookie },
+      });
+      expect(oldSession.status).toBe(401);
+
+      const currentSession = await app.server.inject({
+        method: 'GET',
+        url: '/api/v1/auth/me',
+        headers: { cookie: firstCookie },
+      });
+      expect(currentSession.status).toBe(200);
+    } finally {
+      await app.db.close();
+    }
+  });
 });

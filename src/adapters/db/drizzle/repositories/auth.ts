@@ -6,6 +6,7 @@ import type {
   CreateSessionInput,
   CreateUserWithRoleInput,
   SessionRecord,
+  SessionSummary,
 } from '../../../../features/auth/auth.repository.js';
 import type { QueryExecutor } from '../executor.js';
 
@@ -66,6 +67,39 @@ export class DrizzleAuthRepository implements AuthRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     await this.executor.run(sql`delete from sessions where token_hash = ${tokenHash}`);
+  }
+
+  async listSessions(userId: string): Promise<readonly SessionSummary[]> {
+    const rows = await this.executor.rows<{ token_hash: string; created_at: string; expires_at: string }>(sql`
+      select token_hash, created_at, expires_at from sessions
+      where user_id = ${userId} order by created_at desc
+    `);
+    return rows.map((row) => ({
+      id: row.token_hash.slice(0, 16),
+      createdAt: new Date(row.created_at),
+      expiresAt: new Date(row.expires_at),
+    }));
+  }
+
+  async revokeSessions(userId: string, exceptTokenHash?: string): Promise<number> {
+    const rows =
+      exceptTokenHash === undefined
+        ? await this.executor.rows<{ token_hash: string }>(sql`select token_hash from sessions where user_id = ${userId}`)
+        : await this.executor.rows<{ token_hash: string }>(sql`select token_hash from sessions where user_id = ${userId} and token_hash <> ${exceptTokenHash}`);
+    if (exceptTokenHash === undefined) {
+      await this.executor.run(sql`delete from sessions where user_id = ${userId}`);
+    } else {
+      await this.executor.run(sql`delete from sessions where user_id = ${userId} and token_hash <> ${exceptTokenHash}`);
+    }
+    return rows.length;
+  }
+
+  async deleteExpiredSessions(now: Date): Promise<number> {
+    const rows = await this.executor.rows<{ token_hash: string }>(sql`
+      select token_hash from sessions where expires_at < ${now.toISOString()}
+    `);
+    await this.executor.run(sql`delete from sessions where expires_at < ${now.toISOString()}`);
+    return rows.length;
   }
 
   async createUserWithRole(input: CreateUserWithRoleInput): Promise<void> {

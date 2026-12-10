@@ -1,4 +1,4 @@
-import type { QueryInterface } from 'sequelize';
+import { Op, type QueryInterface } from 'sequelize';
 
 import type {
   AuthRepository,
@@ -6,6 +6,7 @@ import type {
   CreateSessionInput,
   CreateUserWithRoleInput,
   SessionRecord,
+  SessionSummary,
 } from '../../../../features/auth/auth.repository.js';
 import type {
   PermissionModel,
@@ -97,6 +98,51 @@ export class SequelizeAuthRepository implements AuthRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     await this.deps.sessionModel.destroy({ where: { tokenHash } });
+  }
+
+  async listSessions(userId: string): Promise<readonly SessionSummary[]> {
+    const rows = (await this.deps.queryInterface.select(null, 'sessions', {
+      where: { user_id: userId },
+    })) as readonly {
+      token_hash: string;
+      created_at: Date | string;
+      expires_at: Date | string;
+    }[];
+    return rows
+      .map((row) => ({
+        id: row.token_hash.slice(0, 16),
+        createdAt: new Date(row.created_at),
+        expiresAt: new Date(row.expires_at),
+      }))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async revokeSessions(userId: string, exceptTokenHash?: string): Promise<number> {
+    const rows = (await this.deps.queryInterface.select(null, 'sessions', {
+      where:
+        exceptTokenHash === undefined
+          ? { user_id: userId }
+          : { user_id: userId, token_hash: { [Op.ne]: exceptTokenHash } },
+    })) as readonly unknown[];
+    await this.deps.queryInterface.sequelize.query(
+      exceptTokenHash === undefined
+        ? 'delete from sessions where user_id = ?'
+        : 'delete from sessions where user_id = ? and token_hash <> ?',
+      {
+        replacements:
+          exceptTokenHash === undefined ? [userId] : [userId, exceptTokenHash],
+      },
+    );
+    return rows.length;
+  }
+
+  async deleteExpiredSessions(now: Date): Promise<number> {
+    const result = await this.deps.queryInterface.sequelize.query(
+      'delete from sessions where expires_at < ?',
+      { replacements: [now] },
+    );
+    const metadata = result[1] as { changes?: number; affectedRows?: number } | undefined;
+    return Number(metadata?.changes ?? metadata?.affectedRows ?? 0);
   }
 
   async createUserWithRole(input: CreateUserWithRoleInput): Promise<void> {
