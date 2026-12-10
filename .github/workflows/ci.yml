@@ -16,7 +16,7 @@ jobs:
         pm: [npm, pnpm]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
       - if: matrix.pm == 'pnpm'
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold and render every engine
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: |
@@ -98,7 +98,7 @@ jobs:
         db: [kysely, drizzle, typeorm, prisma]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold, install and verify
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: |
@@ -149,7 +149,7 @@ jobs:
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: npm install
@@ -175,7 +175,7 @@ jobs:
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: npm install
@@ -201,7 +201,7 @@ jobs:
       DATABASE_URL: mariadb://app:app@127.0.0.1:3306/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: npm install
@@ -226,7 +226,7 @@ jobs:
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold kysely profile and run dialect test
@@ -260,7 +260,7 @@ jobs:
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold kysely profile and run dialect test
@@ -279,7 +279,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: |
@@ -311,7 +311,7 @@ jobs:
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold drizzle profile and run dialect test
@@ -345,7 +345,7 @@ jobs:
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold drizzle profile and run dialect test
@@ -364,7 +364,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: |
@@ -396,7 +396,7 @@ jobs:
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold typeorm profile and run dialect test
@@ -430,7 +430,7 @@ jobs:
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold typeorm profile and run dialect test
@@ -449,7 +449,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: |
@@ -481,7 +481,7 @@ jobs:
       DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold prisma profile and run dialect test
@@ -516,7 +516,7 @@ jobs:
       DATABASE_URL: mysql://app:app@127.0.0.1:3306/app
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: scaffold prisma profile and run dialect test
@@ -540,7 +540,7 @@ jobs:
       AUTH_MODE: allow-all
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - run: npm install --no-audit --no-fund
