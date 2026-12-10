@@ -14,6 +14,7 @@ const PERMISSIONS: ReadonlyArray<{ code: string; description: string }> = [
   { code: 'users:read', description: 'List and read users' },
   { code: 'users:write', description: 'Create and modify users' },
   { code: 'roles:manage', description: 'Manage roles and permissions' },
+  { code: 'audit:read', description: 'Read the audit trail' },
 ];
 
 const ROLES: ReadonlyArray<{ name: string; description: string }> = [

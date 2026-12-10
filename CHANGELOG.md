@@ -12,7 +12,8 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
   catalogs, role CRUD (create/update/delete, admin role protected, duplicate
   and unknown-permission validation), user-role assignment/revocation with
   idempotent assign and 404s, roles:manage/users:read enforcement, audit
-  events role.created/updated/deleted/assigned/revoked.
+  events role.created/updated/deleted/assigned/revoked. The audit read API now
+  requires the dedicated audit:read permission from the baseline.
 - CI security workflow (security.yml): production dependency audit gated at
   high, CodeQL security-extended for JavaScript/TypeScript, gitleaks secret
   scan, Trivy filesystem misconfig/secret scan and an SPDX SBOM artifact.

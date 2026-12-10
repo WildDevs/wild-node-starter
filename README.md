@@ -79,7 +79,7 @@ shared by both HTTP adapters:
 - global rate limit plus a tighter login limit (429 as problem+json)
 - append-only audit trail (`audit_events`) for logins, failures, user creation,
   authorization denials and audit reads, with HMAC integrity hashes and a
-  paginated admin API at `GET /api/v1/audit`
+  paginated admin API at `GET /api/v1/audit` (audit:read)
 - RBAC management API: role/permission catalogs and user-role assignment
   across all five DB adapters, audited
 - CI security workflow: production dependency audit (high/critical),

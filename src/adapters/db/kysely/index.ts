@@ -52,6 +52,7 @@ const RBAC_PERMISSIONS = [
   ['users:read', 'List and read users'],
   ['users:write', 'Create and modify users'],
   ['roles:manage', 'Manage roles and permissions'],
+  ['audit:read', 'Read the audit trail'],
 ] as const;
 
 const RBAC_ROLES = [
@@ -60,7 +61,7 @@ const RBAC_ROLES = [
 ] as const;
 
 const ROLE_GRANTS: Readonly<Record<string, readonly string[]>> = {
-  admin: ['users:read', 'users:write', 'roles:manage'],
+  admin: ['users:read', 'users:write', 'roles:manage', 'audit:read'],
   member: ['users:read'],
 };
 
@@ -103,7 +104,7 @@ function rbacBaselineSeeder(environment: 'development' | 'test' | 'production'):
     async down(db: StarterKysely): Promise<void> {
       await sql`delete from users where email = 'admin@example.com'`.execute(db);
       await sql`delete from roles where name in ('admin', 'member')`.execute(db);
-      await sql`delete from permissions where code in ('users:read', 'users:write', 'roles:manage')`.execute(db);
+      await sql`delete from permissions where code in ('users:read', 'users:write', 'roles:manage', 'audit:read')`.execute(db);
     },
   };
 }

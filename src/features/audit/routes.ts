@@ -48,7 +48,7 @@ export function auditRoutes(deps: {
       path: '/api/v1/audit',
       schema: { query: auditQuerySchema },
       handler: async (request) => {
-        const principal = await requirePrincipal(deps.auth, request, 'roles:manage');
+        const principal = await requirePrincipal(deps.auth, request, 'audit:read');
         const query = request.query as AuditQuery;
         const page = await deps.service.query({
           ...(query.action === undefined ? {} : { action: query.action }),

@@ -81,9 +81,8 @@ Current events: `auth.login` (success and failure), `auth.logout`,
 `user.created`, `authz.denied` and `audit.read`. Audit reads stay outside the
 returned page so the response cannot include itself. The read API is
 `GET /api/v1/audit` with filters (`action`, `actorId`, `targetType`,
-`targetId`, `outcome`, `from`, `to`) and pagination; it requires
-`roles:manage` until the dedicated `audit:read` permission arrives with RBAC
-management.
+`targetId`, `outcome`, `from`, `to`) and pagination; it requires the dedicated
+`audit:read` permission, which the RBAC baseline grants to the admin role.
 
 Audit writes are awaited but fail open: a repository error is logged and the
 business action continues. Alert on `failed to append audit event`. Events

@@ -41,6 +41,7 @@ const RBAC_PERMISSIONS = [
   ['users:read', 'List and read users'],
   ['users:write', 'Create and modify users'],
   ['roles:manage', 'Manage roles and permissions'],
+  ['audit:read', 'Read the audit trail'],
 ] as const;
 
 const RBAC_ROLES = [
@@ -49,7 +50,7 @@ const RBAC_ROLES = [
 ] as const;
 
 const ROLE_GRANTS: Readonly<Record<string, readonly string[]>> = {
-  admin: ['users:read', 'users:write', 'roles:manage'],
+  admin: ['users:read', 'users:write', 'roles:manage', 'audit:read'],
   member: ['users:read'],
 };
 
