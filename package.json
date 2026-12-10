@@ -84,7 +84,7 @@
     "@fastify/cors": "11.4.3",
     "@fastify/helmet": "13.2.1",
     "@fastify/rate-limit": "11.3.0",
-    "@prisma/client": "6.19.3",
+    "@prisma/client": "7.10.1",
     "@sinclair/typebox": "0.34.52",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
