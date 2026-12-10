@@ -55,6 +55,7 @@ const envSchema = z
     LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(86400000).default(900000),
     CSP_MODE: z.enum(cspModes).default('enforce'),
     CSRF_SECRET: z.string().min(32).optional(),
+    METRICS_TOKEN: z.string().min(16).optional(),
     AUDIT_SECRET: z.string().min(32).optional(),
   })
   .superRefine((env, ctx) => {
@@ -98,6 +99,7 @@ export interface AppConfig {
   readonly loginRateLimitWindowMs: number;
   readonly cspMode: CspMode;
   readonly csrfSecret: string;
+  readonly metricsToken: string | undefined;
   readonly auditSecret: string;
 }
 
@@ -152,6 +154,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     loginRateLimitWindowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
     cspMode: env.CSP_MODE,
     csrfSecret: env.CSRF_SECRET ?? randomBytes(32).toString('hex'),
+    metricsToken: env.METRICS_TOKEN,
     auditSecret: env.AUDIT_SECRET ?? env.CSRF_SECRET ?? randomBytes(32).toString('hex'),
   });
 }

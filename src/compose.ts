@@ -3,6 +3,7 @@ import type { ActiveView } from './adapters/view/active.js';
 import type { AuthPort } from './core/auth.js';
 import type { AppConfig } from './core/config/env.js';
 import type { Logger } from './core/logger.js';
+import { createMetricsRegistry } from './core/metrics.js';
 import { healthRoutes } from './core/health.js';
 import type { DatabasePort } from './core/ports/db.js';
 import type { HttpServer, RouteDefinition } from './core/ports/http.js';
@@ -10,6 +11,7 @@ import { securityOptions } from './core/security.js';
 import { auditRoutes } from './features/audit/routes.js';
 import type { AuditService } from './features/audit/service.js';
 import { authRoutes } from './features/auth/routes.js';
+import { metricsRoutes } from './features/metrics/routes.js';
 import { createRbacService } from './features/rbac/service.js';
 import { rbacRoutes } from './features/rbac/routes.js';
 import type { RbacRepository } from './core/ports/rbac.js';
@@ -58,6 +60,12 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
         });
 
   return [
+    ...(dependencies.config.metricsToken === undefined
+      ? []
+      : metricsRoutes({
+          registry: createMetricsRegistry(),
+          token: dependencies.config.metricsToken,
+        })),
     ...healthRoutes({ db: dependencies.db, version: dependencies.version ?? '0.1.0' }),
     ...usersRoutes({
       service: usersService,

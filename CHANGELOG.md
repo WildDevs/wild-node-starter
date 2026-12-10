@@ -8,6 +8,10 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Prometheus metrics endpoint at GET /metrics: disabled unless METRICS_TOKEN
+  (>= 16 characters) is set, requires an exact bearer token compared in
+  constant time, and exposes prefixed process/runtime metrics. Tested on both
+  HTTP adapters.
 - Express access logs: method, path, status, duration, request id and client IP
   are emitted as structured logs on response finish, matching Fastify's request
   logging.
