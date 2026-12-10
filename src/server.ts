@@ -18,7 +18,8 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger({ level: config.logLevel, environment: config.environment });
 
-  const { db, users, auth: authRepository, audit: auditRepository } = await createActiveDatabase({
+  const { db, users, auth: authRepository, audit: auditRepository, rbac: rbacRepository } =
+    await createActiveDatabase({
     config: config.database,
     logger,
     environment: config.environment,
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
     authService,
     view,
     ...(audit === undefined ? {} : { audit }),
+    ...(rbacRepository === undefined ? {} : { rbac: rbacRepository }),
   });
   await app.server.start();
 

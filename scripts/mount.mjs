@@ -214,10 +214,10 @@ async function pruneAdapters(keepHttp, keepDb) {
   // Adapter-specific conformance tests reference the removed adapter.
   const adapterTests = {
     sequelize: ['database-conformance.test.ts'],
-    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
-    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts'],
-    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts'],
-    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts'],
+    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts', 'rbac.test.ts'],
+    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts', 'rbac.test.ts'],
+    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts', 'rbac.test.ts'],
+    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts', 'rbac.test.ts'],
   };
   for (const [adapter, files] of Object.entries(adapterTests)) {
     if (adapter === keepDb) continue;
@@ -553,6 +553,7 @@ export async function createActiveDatabase(
 import { SequelizeDatabase } from './sequelize/index.js';
 import { SequelizeAuthRepository } from './sequelize/repositories/auth.js';
 import { SequelizeAuditRepository } from './sequelize/repositories/audit.js';
+import { SequelizeRbacRepository } from './sequelize/repositories/rbac.js';
 import { SequelizeUsersRepository } from './sequelize/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -576,6 +577,12 @@ export async function createActiveDatabase(
       queryInterface: db.queryInterface,
     }),
     audit: new SequelizeAuditRepository(db.auditModel),
+    rbac: new SequelizeRbacRepository({
+      roleModel: db.roleModel,
+      permissionModel: db.permissionModel,
+      userModel: db.userModel,
+      queryInterface: db.queryInterface,
+    }),
   };
 }
 `;

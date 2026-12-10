@@ -8,6 +8,11 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- RBAC management API (Sequelize profile first): role and permission
+  catalogs, user-role assignment/revocation with idempotent assign and 404s,
+  roles:manage/users:read enforcement, audit events role.assigned and
+  role.revoked. Storage ports for Kysely, Drizzle, TypeORM and Prisma follow
+  in the next commit.
 - CI security workflow (security.yml): production dependency audit gated at
   high, CodeQL security-extended for JavaScript/TypeScript, gitleaks secret
   scan, Trivy filesystem misconfig/secret scan and an SPDX SBOM artifact.

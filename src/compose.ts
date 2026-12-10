@@ -10,6 +10,9 @@ import { securityOptions } from './core/security.js';
 import { auditRoutes } from './features/audit/routes.js';
 import type { AuditService } from './features/audit/service.js';
 import { authRoutes } from './features/auth/routes.js';
+import { createRbacService } from './features/rbac/service.js';
+import { rbacRoutes } from './features/rbac/routes.js';
+import type { RbacRepository } from './core/ports/rbac.js';
 import type { AuthService } from './features/auth/service.js';
 import { pagesRoutes } from './features/pages/routes.js';
 import { usersRoutes } from './features/users/routes.js';
@@ -29,6 +32,7 @@ export interface AppDependencies {
   readonly auth: AuthPort;
   readonly authService?: AuthService | undefined;
   readonly audit?: AuditService | undefined;
+  readonly rbac?: RbacRepository | undefined;
   readonly view?: ActiveView | undefined;
   readonly version?: string;
 }
@@ -43,6 +47,15 @@ export interface App {
  */
 export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
   const usersService = createUsersService(dependencies.users, dependencies.logger);
+  const rbacService =
+    dependencies.rbac === undefined
+      ? undefined
+      : createRbacService({
+          repository: dependencies.rbac,
+          users: dependencies.users,
+          logger: dependencies.logger,
+          ...(dependencies.audit === undefined ? {} : { audit: dependencies.audit }),
+        });
 
   return [
     ...healthRoutes({ db: dependencies.db, version: dependencies.version ?? '0.1.0' }),
@@ -72,6 +85,7 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
     ...(dependencies.audit === undefined
       ? []
       : auditRoutes({ service: dependencies.audit, auth: dependencies.auth })),
+    ...(rbacService === undefined ? [] : rbacRoutes({ service: rbacService, auth: dependencies.auth })),
   ];
 }
 

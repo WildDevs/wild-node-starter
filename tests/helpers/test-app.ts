@@ -8,6 +8,7 @@ import { loadConfig, type AppConfig } from '../../src/core/config/env.js';
 import { createLogger } from '../../src/core/logger.js';
 import type { DatabasePort } from '../../src/core/ports/db.js';
 import type { AuditRepository } from '../../src/core/ports/audit.js';
+import type { RbacRepository } from '../../src/core/ports/rbac.js';
 import type { HttpServer } from '../../src/core/ports/http.js';
 import type { AuthRepository } from '../../src/features/auth/auth.repository.js';
 import { createAuthService, type AuthService } from '../../src/features/auth/service.js';
@@ -22,6 +23,7 @@ export interface TestApp {
   readonly authRepository: AuthRepository;
   readonly authService: AuthService | undefined;
   readonly auditRepository: AuditRepository | undefined;
+  readonly rbacRepository: RbacRepository | undefined;
   readonly hasher: Argon2PasswordHasher;
 }
 
@@ -50,7 +52,13 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   });
 
   const logger = createLogger({ level: 'silent', environment: 'test' });
-  const { db, users, auth: authRepository, audit: auditRepository } = await createActiveDatabase({
+  const {
+    db,
+    users,
+    auth: authRepository,
+    audit: auditRepository,
+    rbac: rbacRepository,
+  } = await createActiveDatabase({
     config: config.database,
     logger,
     environment: 'test',
@@ -84,6 +92,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     auth,
     authService,
     ...(audit === undefined ? {} : { audit }),
+    ...(rbacRepository === undefined ? {} : { rbac: rbacRepository }),
     ...(options.view === undefined ? {} : { view: options.view }),
   });
 
@@ -95,6 +104,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     authRepository,
     authService,
     auditRepository,
+    rbacRepository,
     hasher,
   };
 }
