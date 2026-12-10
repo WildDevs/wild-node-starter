@@ -427,6 +427,7 @@ function dbActiveSource(dbAdapter) {
 import type { Logger } from '../../core/logger.js';
 import type { DatabasePort } from '../../core/ports/db.js';
 import type { AuditRepository } from '../../core/ports/audit.js';
+import type { RbacRepository } from '../../core/ports/rbac.js';
 import type { AuthRepository } from '../../features/auth/auth.repository.js';
 import type { UsersRepository } from '../../features/users/users.repository.js';
 `;
@@ -436,6 +437,7 @@ export interface DatabaseBundle {
   readonly users: UsersRepository;
   readonly auth: AuthRepository;
   readonly audit?: AuditRepository;
+  readonly rbac?: RbacRepository;
 }
 
 export interface ActiveDatabaseOptions {
