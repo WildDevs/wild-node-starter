@@ -30,14 +30,20 @@
     "sqlite3": true,
     "esbuild": true,
     "argon2": true,
-    "better-sqlite3@13.2.0": true
+    "better-sqlite3@13.2.0": true,
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "argon2",
       "esbuild",
       "sqlite3",
-      "better-sqlite3"
+      "better-sqlite3",
+      "prisma",
+      "@prisma/engines",
+      "@prisma/client"
     ]
   },
   "scripts": {
@@ -60,9 +66,12 @@
     "openapi:check": "tsx src/scripts/openapi.ts --check",
     "views:check": "tsx src/scripts/check-views.ts",
     "test:dialect": "vitest run tests/integration/dialects.test.ts",
-    "ci": "npm run lint && npm run typecheck && npm run test && npm run openapi:check && npm run build"
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run openapi:check && npm run build",
+    "postinstall": "prisma generate --schema src/adapters/db/prisma/schema.prisma",
+    "prisma:generate": "prisma generate --schema src/adapters/db/prisma/schema.prisma"
   },
   "dependencies": {
+    "@prisma/client": "6.19.3",
     "@sinclair/typebox": "0.34.52",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
@@ -81,6 +90,7 @@
     "pino": "10.4.0",
     "preact": "11.3.0",
     "preact-render-to-string": "6.8.4",
+    "prisma": "6.19.3",
     "reflect-metadata": "0.2.2",
     "sequelize": "6.37.8",
     "sqlite3": "6.0.1",

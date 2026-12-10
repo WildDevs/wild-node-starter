@@ -1,0 +1,9 @@
+{
+  "name": "fastify-prisma",
+  "http": "fastify",
+  "db": "prisma",
+  "dialect": "sqlite",
+  "auth": "allow-all",
+  "views": "none",
+  "features": []
+}

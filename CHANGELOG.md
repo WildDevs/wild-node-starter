@@ -8,6 +8,13 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Prisma adapter: schema.prisma with provider rewrite on setup (sqlite,
+  postgresql, mysql for MariaDB), Prisma Client repositories for users and
+  auth with nested role/permission selects, raw-DDL migrations and seeders
+  with own bookkeeping, datasource URL resolved from config, seam variant,
+  profile fastify-prisma, postinstall prisma generate for mounted projects,
+  CI job "prisma profile" plus Postgres and MySQL dialect jobs. Prisma 6.19
+  is pinned; pnpm build allowlist extended.
 - TypeORM adapter: explicit-column entities (no decorator metadata needed),
   users and auth repositories with role/permission joins, shared-DDL
   migrations and seeders, transaction support, seam variant, profile
