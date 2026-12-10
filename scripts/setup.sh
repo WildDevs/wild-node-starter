@@ -8,6 +8,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 name=""
 slug=""
 profile=""
+http=""
+db=""
 dialect=""
 port=""
 pm=""
@@ -24,7 +26,10 @@ Usage: ./scripts/setup.sh [options]
 Options:
   --name "<Project Name>"     project title
   --slug <repo-slug>          package and repository name
-  --profile <name>            profile from profiles/ (for example fastify-sequelize)
+  --profile <name>            optional preset from profiles/
+  --http <fastify|express>    compose the HTTP adapter directly
+  --db <sequelize|kysely|drizzle|typeorm|prisma>
+                              compose the database adapter directly
   --dialect <dialect>         sqlite | postgres | mysql | mariadb
   --port <port>               HTTP port (default 3000)
   --pm <npm|pnpm|yarn|bun>    package manager (default npm)
@@ -42,6 +47,8 @@ while [ "$#" -gt 0 ]; do
     --name) name="$2"; shift 2 ;;
     --slug) slug="$2"; shift 2 ;;
     --profile) profile="$2"; shift 2 ;;
+    --http) http="$2"; shift 2 ;;
+    --db) db="$2"; shift 2 ;;
     --dialect) dialect="$2"; shift 2 ;;
     --port) port="$2"; shift 2 ;;
     --pm) pm="$2"; shift 2 ;;
@@ -76,8 +83,19 @@ if [ -z "$slug" ]; then
 fi
 if [ -z "$profile" ]; then
   echo 'A few questions. The defaults are a good start if you are new.' >&2
-  http="$(ask 'HTTP framework (fastify, express)' 'fastify')"
-  rbac_answer="$(ask 'Login, roles and permissions (RBAC)? (y/N)' 'n')"
+  if [ -z "$http" ]; then
+    http="$(ask 'HTTP framework (fastify, express)' 'fastify')"
+  fi
+  if [ -z "$db" ]; then
+    db="$(ask 'Database layer / ORM (sequelize, kysely, drizzle, typeorm, prisma)' 'sequelize')"
+  fi
+  if [ -z "$auth" ]; then
+    rbac_answer="$(ask 'Login, roles and permissions (RBAC)? (y/N)' 'n')"
+    case "$rbac_answer" in
+      y|Y|yes|ja) auth='session' ;;
+      *) auth='allow-all' ;;
+    esac
+  fi
   if [ -z "$views" ]; then
     views_answer="$(ask 'HTML pages with a view engine? (y/N)' 'n')"
     case "$views_answer" in
@@ -85,26 +103,21 @@ if [ -z "$profile" ]; then
       *) views='none' ;;
     esac
   fi
-  case "$rbac_answer" in
-    y|Y|yes|ja) auth='session' ;;
-    *) auth='allow-all' ;;
-  esac
   if [ -z "$dialect" ]; then
     dialect="$(ask 'Database dialect (sqlite recommended for learning)' 'sqlite')"
-  fi
-  if [ "$http" = 'express' ]; then
-    profile='express-sequelize'
-  elif [ "$auth" = 'session' ]; then
-    profile='fastify-sequelize-rbac'
-  elif [ "$views" != 'none' ]; then
-    profile="fastify-sequelize-$views"
-  else
-    profile='fastify-sequelize'
   fi
 fi
 if [ -z "$dialect" ]; then
   dialect="$(ask 'Database dialect (sqlite, postgres, mysql, mariadb)' 'sqlite')"
 fi
+case "$db" in
+  kysely|drizzle)
+    case "$dialect" in
+      sqlite|postgres|mysql) ;;
+      *) echo "$db does not support dialect $dialect (have: sqlite postgres mysql)" >&2; exit 2 ;;
+    esac
+    ;;
+esac
 if [ -z "$port" ]; then
   port="$(ask 'HTTP port' '3000')"
 fi
@@ -119,7 +132,10 @@ if [ "$dialect" != "sqlite" ] && [ -z "$db_url" ]; then
   db_url="$(ask 'Database URL' '')"
 fi
 
-mount_args=(--name "$name" --slug "$slug" --profile "$profile" --dialect "$dialect" --port "$port" --pm "$pm")
+mount_args=(--name "$name" --slug "$slug" --dialect "$dialect" --port "$port" --pm "$pm")
+[ -n "$profile" ] && mount_args+=(--profile "$profile")
+[ -n "$http" ] && mount_args+=(--http "$http")
+[ -n "$db" ] && mount_args+=(--db "$db")
 [ -n "$views" ] && mount_args+=(--views "$views")
 [ -n "$auth" ] && mount_args+=(--auth "$auth")
 [ -n "$db_url" ] && mount_args+=(--db-url "$db_url")

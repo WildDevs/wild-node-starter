@@ -5,6 +5,8 @@ param(
   [string]$Name,
   [string]$Slug,
   [string]$Profile,
+  [string]$Http,
+  [string]$Db,
   [string]$Dialect,
   [string]$Port,
   [string]$Pm,
@@ -31,11 +33,14 @@ if (-not $Slug) {
   while ($Slug -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$')
 }
 if (-not $Profile) {
-  Write-Host 'Available profiles:'
-  Get-ChildItem (Join-Path $root 'profiles') -Filter '*.json' | ForEach-Object { Write-Host "  - $($_.BaseName)" }
-  $Profile = Ask 'Profile' 'fastify-sequelize'
+  if (-not $Http) { $Http = Ask 'HTTP framework (fastify, express)' 'fastify' }
+  if (-not $Db) { $Db = Ask 'Database layer / ORM (sequelize, kysely, drizzle, typeorm, prisma)' 'sequelize' }
 }
 if (-not $Dialect) { $Dialect = Ask 'Database dialect (sqlite, postgres, mysql, mariadb)' 'sqlite' }
+if (($Db -eq 'kysely' -or $Db -eq 'drizzle') -and $Dialect -eq 'mariadb') {
+  Write-Error "$Db does not support dialect mariadb (have: sqlite postgres mysql)"
+  exit 2
+}
 if (-not $Port) { $Port = Ask 'HTTP port' '3000' }
 if (-not $Pm) { $Pm = Ask 'Package manager (npm, pnpm, yarn, bun)' 'npm' }
 if ($Dialect -ne 'sqlite' -and -not $DbUrl) { $DbUrl = Ask 'Database URL' '' }
@@ -45,9 +50,12 @@ if ($Rbac -match '^(y|Y|yes|ja)$') { $Auth = 'session' } else { $Auth = 'allow-a
 
 $arguments = @(
   (Join-Path $root 'scripts/mount.mjs'),
-  '--name', $Name, '--slug', $Slug, '--profile', $Profile,
+  '--name', $Name, '--slug', $Slug,
   '--dialect', $Dialect, '--port', $Port, '--pm', $Pm
 )
+if ($Profile) { $arguments += @('--profile', $Profile) }
+if ($Http) { $arguments += @('--http', $Http) }
+if ($Db) { $arguments += @('--db', $Db) }
 if ($DbUrl) { $arguments += @('--db-url', $DbUrl) }
 if ($Views -and $Views -ne 'none') { $arguments += @('--views', $Views) }
 if ($Auth) { $arguments += @('--auth', $Auth) }

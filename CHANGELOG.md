@@ -8,6 +8,12 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Free stack composition via `--http` and `--db`: any of the ten HTTP × database
+  combinations can be scaffolded, with views, RBAC, dialect and package manager
+  independent of the preset. The wizard asks for the database adapter/ORM;
+  the four Express combinations without a preset run in CI.
+- Audit API pagination normalizes query strings, fixing 500s on Express with
+  adapters that do not coerce `limit`/`offset`.
 - Prometheus metrics endpoint at GET /metrics: disabled unless METRICS_TOKEN
   (>= 16 characters) is set, requires an exact bearer token compared in
   constant time, and exposes prefixed process/runtime metrics. Tested on both

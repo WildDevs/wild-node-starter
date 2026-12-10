@@ -19,6 +19,9 @@ production runs natively under PM2.
   lockout per email and source IP.
 - Observability: structured access logs for both HTTP adapters, protected
   Prometheus endpoint and adapter-independent HTTP request/duration metrics.
+- Free stack composition: `--http` and `--db` build any of the ten HTTP × DB
+  combinations; views, RBAC, dialect and package manager stay independent.
+  Presets remain CI fixtures and release artifacts.
 - Append-only audit trail with HMAC integrity hashes, events for login
   success/failure, logout, user creation, authorization denials and audit
   reads; admin read API; storage in all five DB adapters.
@@ -55,5 +58,3 @@ production runs natively under PM2.
   testcontainers, chaos/failure injection.
 - Automated versioning/changesets, published `create-wild-node`, documented
   upgrade path for adopted projects.
-- Free CLI combination of HTTP adapter and DB adapter (`--http` + `--db`)
-  with a matrix CI cell per combination; profiles remain presets.

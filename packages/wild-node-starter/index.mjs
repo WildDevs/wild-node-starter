@@ -22,6 +22,21 @@ const SKIP = new Set(['.git', 'node_modules', 'dist', 'coverage', 'dist-artifact
 const DIALECTS = ['sqlite', 'postgres', 'mysql', 'mariadb'];
 const VIEW_ENGINES = ['none', 'ejs', 'eta', 'twig', 'dot', 'jsx'];
 const AUTH_MODES = ['allow-all', 'session'];
+const HTTP_ADAPTERS = ['fastify', 'express'];
+const DB_ADAPTERS = ['sequelize', 'kysely', 'drizzle', 'typeorm', 'prisma'];
+const DB_DIALECTS = {
+  sequelize: ['sqlite', 'postgres', 'mysql', 'mariadb'],
+  kysely: ['sqlite', 'postgres', 'mysql'],
+  drizzle: ['sqlite', 'postgres', 'mysql'],
+  typeorm: ['sqlite', 'postgres', 'mysql', 'mariadb'],
+  prisma: ['sqlite', 'postgres', 'mysql', 'mariadb'],
+};
+const DIALECT_HINTS = {
+  sqlite: 'recommended for learning, file based',
+  postgres: 'production',
+  mysql: 'production',
+  mariadb: 'production',
+};
 
 function fail(message) {
   console.error(`wild-node-starter: ${message}`);
@@ -34,6 +49,8 @@ function parseArgs(argv) {
     '--name',
     '--slug',
     '--profile',
+    '--http',
+    '--db',
     '--dialect',
     '--db-url',
     '--port',
@@ -121,11 +138,12 @@ function copyTemplate(sourceDir, targetDir) {
   });
 }
 
-function deriveProfile(http, authMode, views) {
-  if (http === 'express') return 'express-sequelize';
-  if (authMode === 'session') return 'fastify-sequelize-rbac';
-  if (views !== 'none') return `fastify-sequelize-${views}`;
-  return 'fastify-sequelize';
+function dialectChoices(db) {
+  return DB_DIALECTS[db].map((dialect) => [dialect, DIALECT_HINTS[dialect]]);
+}
+
+function defaultDialect(db) {
+  return DB_DIALECTS[db].includes('sqlite') ? 'sqlite' : DB_DIALECTS[db][0];
 }
 
 async function main() {
@@ -142,6 +160,8 @@ Options:
   --name <name>        project title
   --slug <slug>        package/repository name (default: slug of the name)
   --profile <name>     explicit profile; skips the stack questions
+  --http <adapter>     fastify | express (free combination)
+  --db <adapter>       sequelize | kysely | drizzle | typeorm | prisma
   --dialect <dialect>  sqlite | postgres | mysql | mariadb (default: sqlite)
   --db-url <url>       database URL for non-sqlite dialects
   --port <port>        HTTP port (default: 3000)
@@ -179,6 +199,8 @@ Options:
   let authMode = options.auth ?? 'allow-all';
   let views = options.views ?? 'none';
   let profile = options.profile;
+  let http = options.http;
+  let db = options.db;
 
   const target = path.resolve(options.target ?? about ?? slug);
   if (existsSync(target) && readdirSync(target).length > 0) {
@@ -199,56 +221,84 @@ Options:
   const profiles = listProfiles(target);
 
   if (profile === undefined) {
-    if (!process.stdin.isTTY) fail('--profile is required in non-interactive mode');
-    console.log('\nA few questions. The defaults are a good start if you are new.\n');
+    if (!process.stdin.isTTY) {
+      if (http === undefined || db === undefined) {
+        fail('--profile or both --http and --db are required in non-interactive mode');
+      }
+    } else {
+      console.log('\nA few questions. The defaults are a good start if you are new.\n');
 
-    const http = await askChoice(
-      'HTTP framework',
-      [
-        ['fastify', 'recommended'],
-        ['express', 'classic, more familiar'],
-      ],
-      'fastify',
-    );
-    const rbac = await askYesNo('Do you need login, roles and permissions (RBAC)?', false);
-    const wantsViews = await askYesNo('Do you want HTML pages rendered by a view engine?', false);
-    views = wantsViews
-      ? await askChoice(
-          'View engine',
+      if (http === undefined) {
+        http = await askChoice(
+          'HTTP framework',
           [
-            ['ejs', 'recommended, simple and familiar'],
-            ['eta', 'fast, EJS-like'],
-            ['twig', 'Twig syntax'],
-            ['dot', 'minimal templating'],
-            ['jsx', 'Preact components'],
+            ['fastify', 'recommended'],
+            ['express', 'classic, more familiar'],
           ],
-          'ejs',
-        )
-      : 'none';
-    dialect = await askChoice(
-      'Database dialect',
-      [
-        ['sqlite', 'recommended for learning, file based'],
-        ['postgres', 'production'],
-        ['mysql', 'production'],
-        ['mariadb', 'production'],
-      ],
-      'sqlite',
-    );
-    if (dialect !== 'sqlite' && dbUrl === undefined) dbUrl = await ask('Database URL', '');
-    port = options.port ?? (await ask('HTTP port', '3000'));
-    pm = options.pm ?? (await askChoice('Package manager', [['npm', 'recommended'], ['pnpm'], ['yarn', 'experimental'], ['bun', 'experimental']], 'npm'));
-    authMode = rbac ? 'session' : 'allow-all';
-    profile = deriveProfile(http, authMode, views);
-  } else {
-    dialect = dialect ?? 'sqlite';
+          'fastify',
+        );
+      }
+      if (db === undefined) {
+        db = await askChoice(
+          'Database layer / ORM',
+          [
+            ['sequelize', 'recommended, batteries included'],
+            ['kysely', 'type-safe SQL query builder'],
+            ['drizzle', 'lightweight SQL builder'],
+            ['typeorm', 'decorator based ORM'],
+            ['prisma', 'schema-first ORM'],
+          ],
+          'sequelize',
+        );
+      }
+      const rbac = await askYesNo('Do you need login, roles and permissions (RBAC)?', false);
+      const wantsViews = await askYesNo('Do you want HTML pages rendered by a view engine?', false);
+      views = wantsViews
+        ? await askChoice(
+            'View engine',
+            [
+              ['ejs', 'recommended, simple and familiar'],
+              ['eta', 'fast, EJS-like'],
+              ['twig', 'Twig syntax'],
+              ['dot', 'minimal templating'],
+              ['jsx', 'Preact components'],
+            ],
+            'ejs',
+          )
+        : 'none';
+      if (dialect === undefined) {
+        dialect = await askChoice('Database dialect', dialectChoices(db), defaultDialect(db));
+      }
+      if (dialect !== 'sqlite' && dbUrl === undefined) dbUrl = await ask('Database URL', '');
+      port = options.port ?? (await ask('HTTP port', '3000'));
+      pm = options.pm ?? (await askChoice('Package manager', [['npm', 'recommended'], ['pnpm'], ['yarn', 'experimental'], ['bun', 'experimental']], 'npm'));
+      authMode = rbac ? 'session' : 'allow-all';
+    }
   }
 
+  if (profile !== undefined && !profiles.includes(profile)) {
+    fail(`unknown profile: ${profile} (have: ${profiles.join(', ')})`);
+  }
+  if (http !== undefined && !HTTP_ADAPTERS.includes(http)) {
+    fail(`unknown http adapter: ${http} (have: ${HTTP_ADAPTERS.join(', ')})`);
+  }
+  if (db !== undefined && !DB_ADAPTERS.includes(db)) {
+    fail(`unknown db adapter: ${db} (have: ${DB_ADAPTERS.join(', ')})`);
+  }
+  if (profile !== undefined && dialect === undefined) dialect = 'sqlite';
+  if (db !== undefined && dialect === undefined) dialect = defaultDialect(db);
   if (!DIALECTS.includes(dialect)) fail(`unknown dialect: ${dialect}`);
   if (!VIEW_ENGINES.includes(views)) fail(`unknown views engine: ${views}`);
   if (!AUTH_MODES.includes(authMode)) fail(`unknown auth mode: ${authMode}`);
+  if (db !== undefined && !DB_DIALECTS[db].includes(dialect)) {
+    fail(`${db} does not support dialect ${dialect} (have: ${DB_DIALECTS[db].join(', ')})`);
+  }
   if (dialect !== 'sqlite' && dbUrl === undefined) fail('--db-url is required for non-sqlite dialects');
-  if (!profiles.includes(profile)) fail(`unknown profile: ${profile} (have: ${profiles.join(', ')})`);
+
+  const stackFlags = [];
+  if (profile !== undefined) stackFlags.push('--profile', profile);
+  if (http !== undefined) stackFlags.push('--http', http);
+  if (db !== undefined) stackFlags.push('--db', db);
 
   execFileSync(
     'node',
@@ -258,8 +308,7 @@ Options:
       name,
       '--slug',
       slug,
-      '--profile',
-      profile,
+      ...stackFlags,
       '--dialect',
       dialect,
       '--port',
@@ -282,7 +331,7 @@ Options:
   }
 
   console.log(`\nCreated ${name} in ${target}`);
-  console.log(`Stack: ${profile.replace(/-/g, ' ')}, auth ${authMode}, views ${views}, dialect ${dialect}`);
+  console.log(`Stack: ${profile ?? `${http} + ${db}`}, auth ${authMode}, views ${views}, dialect ${dialect}`);
   console.log('Next steps:');
   console.log(`  cd ${path.relative(process.cwd(), target) || '.'}`);
   if (!options.install) console.log(`  ${pm} install`);

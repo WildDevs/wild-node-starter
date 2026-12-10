@@ -1,14 +1,17 @@
 # wild-node-starter
 
 Scaffolds a project from [Wild Node Starter](https://github.com/WildDevs/wild-node-starter):
-TypeScript 6, Fastify 5, Sequelize 6, ports and adapters, optional cookie
-sessions with RBAC.
+TypeScript 6, ports and adapters, free choice of Fastify or Express, five
+database adapters (Sequelize, Kysely, Drizzle, TypeORM, Prisma), optional
+views and optional cookie sessions with RBAC.
 
 ## Usage
 
 ```bash
 npx wild-node-starter my-app
-# or fully non-interactive
+# or compose any supported stack explicitly
+npx wild-node-starter --name "My App" --slug my-app --http express --db kysely --views ejs
+# presets remain available
 npx wild-node-starter --name "My App" --slug my-app --profile fastify-sequelize
 ```
 
@@ -16,8 +19,9 @@ The CLI clones the template (or uses `--source <dir>` for a local checkout),
 copies the project, rebrands it with `scripts/mount.mjs`, initializes a fresh
 git history and installs dependencies.
 
-Options: `--name`, `--slug`, `--profile`, `--dialect`, `--port`, `--pm`,
-`--source`, `--target`, `--no-install`, `--help`.
+Options: `--name`, `--slug`, `--profile`, `--http`, `--db`, `--dialect`,
+`--views`, `--auth`, `--port`, `--pm`, `--source`, `--target`, `--no-install`,
+`--help`.
 
 ## Local testing
 

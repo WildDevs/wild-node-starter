@@ -19,6 +19,13 @@ const SKIP_FILES = new Set(['scripts/mount.mjs', 'scripts/setup.sh']);
 const VIEW_ENGINES = ['ejs', 'eta', 'twig', 'dot', 'jsx'];
 const HTTP_ADAPTERS = ['fastify', 'express'];
 const DB_ADAPTERS = ['sequelize', 'kysely', 'drizzle', 'typeorm', 'prisma'];
+const DB_DIALECTS = {
+  sequelize: ['sqlite', 'postgres', 'mysql', 'mariadb'],
+  kysely: ['sqlite', 'postgres', 'mysql'],
+  drizzle: ['sqlite', 'postgres', 'mysql'],
+  typeorm: ['sqlite', 'postgres', 'mysql', 'mariadb'],
+  prisma: ['sqlite', 'postgres', 'mysql', 'mariadb'],
+};
 const DB_DEPENDENCIES = {
   sequelize: { dependencies: ['sequelize', 'sqlite3', 'umzug'], devDependencies: [] },
   kysely: {
@@ -100,6 +107,8 @@ function parseArgs(argv) {
     '--name',
     '--slug',
     '--profile',
+    '--http',
+    '--db',
     '--dialect',
     '--port',
     '--pm',
@@ -194,6 +203,35 @@ async function loadProfile(profileName) {
   return profile;
 }
 
+/**
+ * A profile is a preset, not the only path. --http and --db compose an ad-hoc
+ * stack, and either flag can override one dimension of a preset. This keeps
+ * the CLI free while the shipped profiles stay reproducible CI fixtures.
+ */
+async function resolveProfile(options) {
+  const preset = options.profile === undefined ? undefined : await loadProfile(options.profile);
+  const http = options.http ?? preset?.http;
+  const db = options.db ?? preset?.db;
+  if (http === undefined || db === undefined) {
+    fail('either --profile or both --http and --db are required');
+  }
+  if (!HTTP_ADAPTERS.includes(http)) fail(`unsupported http adapter: ${http}`);
+  if (!DB_ADAPTERS.includes(db)) fail(`unsupported db adapter: ${db}`);
+  const views = options.views ?? preset?.views ?? 'none';
+  if (views !== 'none' && !VIEW_ENGINES.includes(views)) {
+    fail(`unknown view engine: ${views} (have: ${VIEW_ENGINES.join(', ')})`);
+  }
+  return {
+    name: options.profile ?? `${http}-${db}`,
+    http,
+    db,
+    views,
+    auth: preset?.auth ?? 'allow-all',
+    dialect: preset?.dialect ?? 'sqlite',
+    features: preset?.features ?? [],
+  };
+}
+
 async function pruneAdapters(keepHttp, keepDb) {
   const removed = [];
   const httpDir = path.join(ROOT, 'src/adapters/http');
@@ -224,6 +262,11 @@ async function pruneAdapters(keepHttp, keepDb) {
     for (const file of files) {
       await rm(path.join(ROOT, 'tests/integration', file), { force: true });
     }
+  }
+  // The Express HTTP test imports the Sequelize adapter directly; with any
+  // other database adapter it must not survive the mount.
+  if (keepDb !== 'sequelize') {
+    await rm(path.join(ROOT, 'tests/integration/express-http.test.ts'), { force: true });
   }
   return removed;
 }
@@ -694,13 +737,18 @@ function reinitGit(name) {
 }
 
 function usage() {
-  console.log(`Usage: node scripts/mount.mjs --name <name> --slug <slug> --profile <profile> [options]
+  console.log(`Usage: node scripts/mount.mjs --name <name> --slug <slug> (--profile <profile> | --http <adapter> --db <adapter>) [options]
 
 Options:
+  --http <fastify|express>                    compose the HTTP adapter directly
+  --db <sequelize|kysely|drizzle|typeorm|prisma>
+                                              compose the database adapter directly
   --dialect <sqlite|postgres|mysql|mariadb>   default: profile dialect
   --port <port>                                default: 3000
   --pm <npm|pnpm|yarn|bun>                     default: npm
   --db-url <url>                               required for non-sqlite dialects
+  --views <engine>                             none | ejs | eta | twig | dot | jsx
+  --auth <allow-all|session>                   default: profile auth or allow-all
   --reinit-git                                  replace history with a fresh initial commit
   --help`);
 }
@@ -715,15 +763,20 @@ async function main() {
   if (!options.slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(options.slug)) {
     fail('--slug is required (lowercase, digits and hyphens)');
   }
-  if (!options.profile) fail('--profile is required');
 
-  const profile = await loadProfile(options.profile);
+  const profile = await resolveProfile(options);
   const dialect = options.dialect ?? profile.dialect ?? 'sqlite';
-  if (!['sqlite', 'postgres', 'mysql', 'mariadb'].includes(dialect)) {
-    fail(`unknown dialect: ${dialect}`);
+  if (!DB_DIALECTS[profile.db].includes(dialect)) {
+    fail(
+      `${profile.db} does not support dialect ${dialect} (have: ${DB_DIALECTS[profile.db].join(', ')})`,
+    );
   }
   if (dialect !== 'sqlite' && !options.dbUrl) {
     fail('--db-url is required for non-sqlite dialects');
+  }
+  const views = options.views ?? profile.views ?? 'none';
+  if (views !== 'none' && !VIEW_ENGINES.includes(views)) {
+    fail(`unknown view engine: ${views} (have: ${VIEW_ENGINES.join(', ')})`);
   }
   const port = options.port ?? '3000';
   const pm = options.pm ?? 'npm';
@@ -737,10 +790,6 @@ async function main() {
   await applyHttpLayer(profile.http);
   await applyDbLayer(profile.db);
   await applyPrismaLayer(profile.db, dialect);
-  const views = options.views ?? profile.views ?? 'none';
-  if (views !== 'none' && !VIEW_ENGINES.includes(views)) {
-    fail(`unknown view engine: ${views} (have: ${VIEW_ENGINES.join(', ')})`);
-  }
   const removedViews = await pruneViewLayer(views);
   await writeActiveView(views);
   await pruneViewDependencies(views);
@@ -749,8 +798,10 @@ async function main() {
   const pmPinned = await setPackageManager(pm);
   if (options.reinitGit) reinitGit(options.name);
 
-  console.log(`\nMounted profile "${options.profile}"`);
+  console.log(`\nMounted ${options.profile === undefined ? 'stack' : `profile "${options.profile}"`}`);
   console.log(`  project:  ${options.name} (${options.slug})`);
+  console.log(`  http:     ${profile.http}`);
+  console.log(`  db:       ${profile.db}`);
   console.log(`  dialect:  ${dialect}`);
   console.log(`  port:     ${port}`);
   console.log(`  auth:     ${authMode}`);

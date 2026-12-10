@@ -23,11 +23,10 @@ Serienregeln:
 ## Nutzung: drei Wege
 
 1. Eigenen Stack bauen: git clone, dann ./scripts/setup.sh interaktiv. Der
-   Wizard fragt Framework, ORM, Datenbank, RBAC, Package Manager und die
-   Agent-Schicht (Wild Agentic Starter, Default ja), zeigt zu jeder Wahl den
-   Support-Status und montiert den Stack. Alles, was als Adapter im Repo
-   liegt, ist wählbar. Kombinationen ohne CI-Matrix laufen, werden aber als
-   "custom, nicht supported" markiert.
+   Wizard fragt HTTP-Adapter, DB-Adapter/ORM, Dialekt, RBAC, Views und Package
+   Manager und montiert genau diese Kombination. Alle zehn HTTP- x DB-Kombinationen
+   sind supported; Views, RBAC und Package Manager sind davon unabhängig. Die
+   CI prüft die Presets plus die vier Express-Kombinationen ohne Preset.
 2. Fertigen Stack nehmen: ./scripts/setup.sh --profile
    fastify-sequelize-rbac. Der Katalog liegt in profiles/, die README zeigt
    eine Matrix mit Support-Status pro Profil.

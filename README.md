@@ -14,14 +14,20 @@ The v1.0.0 scope and the composition model are defined in
 ## Quick start
 
 ```bash
-# Clone, then mount a profile (rebrands the kit and writes .env)
+# Clone, then mount a stack (rebrands the kit and writes .env)
 git clone <your-fork-url> my-app
 cd my-app
-./scripts/setup.sh --name "My App" --slug my-app --profile fastify-sequelize
+./scripts/setup.sh --name "My App" --slug my-app --http express --db kysely --views ejs
 
 npm install
 npm run db:migrate
 npm run dev
+```
+
+Profiles remain available as presets:
+
+```bash
+./scripts/setup.sh --name "My App" --slug my-app --profile fastify-sequelize
 ```
 
 Or with the scaffolder (preview, not yet on npm):
@@ -31,10 +37,11 @@ node packages/wild-node-starter/index.mjs my-app
 ```
 
 The scaffolder asks beginner-friendly questions and explains defaults:
-HTTP framework (fastify recommended), login and roles (RBAC), HTML views
-plus engine (ejs recommended), database dialect (sqlite recommended for
-learning), port and package manager (npm recommended). It derives the
-matching profile and writes the tailored project.
+HTTP framework (fastify recommended), database layer/ORM (sequelize
+recommended), login and roles (RBAC), HTML views plus engine (ejs recommended),
+database dialect filtered to what the chosen adapter supports (sqlite
+recommended), port and package manager (npm recommended). It composes exactly
+that stack instead of forcing a preset.
 
 Without flags, `./scripts/setup.sh` asks for the values. Windows: the same
 wizard exists as `scripts/setup.ps1`; both call `scripts/mount.mjs`.
@@ -42,10 +49,21 @@ wizard exists as `scripts/setup.ps1`; both call `scripts/mount.mjs`.
 The API listens on `http://127.0.0.1:3000`. `GET /healthz` reports liveness,
 `GET /readyz` reports database readiness.
 
-## Profiles
+## Profiles and free combinations
 
-A profile picks the adapters and the auth mode. Only profiles that pass CI are
-supported.
+A profile is a tested preset that pins HTTP adapter, database adapter and auth
+mode. It is a shortcut, not a restriction: `--http` and `--db` compose any
+supported combination, and `--views`, `--auth`, `--dialect` and `--pm` stay
+independent of it.
+
+| | Sequelize | Kysely | Drizzle | TypeORM | Prisma |
+| --- | --- | --- | --- | --- | --- |
+| Fastify 5 | yes | yes | yes | yes | yes |
+| Express 5 | yes | yes | yes | yes | yes |
+
+All ten HTTP × database combinations are supported. Views can be added to any
+of them (`none`, `ejs`, `eta`, `twig`, `dot`, `jsx`), RBAC uses `--auth
+session`, and npm/pnpm/yarn/bun remain package-manager choices. Seeded presets:
 
 | Profile | HTTP | Database | Auth | Views |
 | --- | --- | --- | --- | --- |
@@ -57,6 +75,18 @@ supported.
 | `fastify-drizzle` | Fastify 5 | Drizzle 0.45 | allow-all | none (combine with `--views`) |
 | `fastify-typeorm` | Fastify 5 | TypeORM 1.1 | allow-all | none (combine with `--views`) |
 | `fastify-prisma` | Fastify 5 | Prisma 6.19 | allow-all | none (combine with `--views`) |
+
+Prove a free combination locally:
+
+```bash
+node packages/wild-node-starter/index.mjs --name "Shop" --slug shop \
+  --http express --db typeorm --views twig --auth session --dialect sqlite
+```
+
+The resulting project contains only the chosen HTTP adapter and database
+adapter, plus the chosen view engine; CI verifies the four Express combinations
+that have no preset, while the Fastify combinations are covered by the profile
+jobs.
 
 Database adapters: Sequelize covers all four dialects; Kysely covers SQLite,
 Postgres and MySQL (MariaDB is rejected with a clear error until a driver

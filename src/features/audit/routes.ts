@@ -5,9 +5,8 @@ import type { AuditService } from './service.js';
 
 /**
  * Read-only audit API. There is intentionally no write, update or delete
- * endpoint: events are appended by the application only. Access requires
- * roles:manage until the dedicated audit:read permission lands with the RBAC
- * management feature.
+ * endpoint: events are appended by the application only. Access requires the
+ * dedicated audit:read permission.
  */
 
 interface AuditQuery {
@@ -50,6 +49,13 @@ export function auditRoutes(deps: {
       handler: async (request) => {
         const principal = await requirePrincipal(deps.auth, request, 'audit:read');
         const query = request.query as AuditQuery;
+        const requestedLimit = Number(query.limit ?? 20);
+        const requestedOffset = Number(query.offset ?? 0);
+        const limit =
+          Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
+            ? requestedLimit
+            : 20;
+        const offset = Number.isInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
         const page = await deps.service.query({
           ...(query.action === undefined ? {} : { action: query.action }),
           ...(query.actorId === undefined ? {} : { actorId: query.actorId }),
@@ -58,8 +64,8 @@ export function auditRoutes(deps: {
           ...(query.outcome === undefined ? {} : { outcome: query.outcome }),
           ...(query.from === undefined ? {} : { from: new Date(query.from) }),
           ...(query.to === undefined ? {} : { to: new Date(query.to) }),
-          limit: query.limit ?? 20,
-          offset: query.offset ?? 0,
+          limit,
+          offset,
         });
 
         await deps.service.record({
@@ -79,7 +85,7 @@ export function auditRoutes(deps: {
               ...event,
               occurredAt: event.occurredAt.toISOString(),
             })),
-            meta: { limit: query.limit ?? 20, offset: query.offset ?? 0, total: page.total },
+            meta: { limit, offset, total: page.total },
           },
         };
       },

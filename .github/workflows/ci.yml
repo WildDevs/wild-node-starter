@@ -45,6 +45,12 @@ jobs:
             --profile fastify-sequelize --source . --target /tmp/cli-smoke --no-install
           test -f /tmp/cli-smoke/.env
           test -f /tmp/cli-smoke/package.json
+          node packages/wild-node-starter/index.mjs --name "CI Combo" --slug ci-combo \
+            --http fastify --db kysely --views eta --source . --target /tmp/cli-combo --no-install
+          test -f /tmp/cli-combo/.env
+          test -f /tmp/cli-combo/src/adapters/db/kysely/index.ts
+          test ! -d /tmp/cli-combo/src/adapters/db/sequelize
+          test ! -d /tmp/cli-combo/src/adapters/http/express
 
   views:
     name: view engines
@@ -80,6 +86,29 @@ jobs:
             --slug express-profile --profile express-sequelize --views ejs \
             --source . --target /tmp/express-profile --no-install
           cd /tmp/express-profile
+          npm install --no-audit --no-fund
+          npm run ci
+
+  free-combinations:
+    name: free combo (express + ${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [kysely, drizzle, typeorm, prisma]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - name: scaffold, install and verify
+        run: |
+          set -e
+          rm -rf /tmp/free-combo
+          node packages/wild-node-starter/index.mjs --name "Free Combo" \
+            --slug free-combo --http express --db ${{ matrix.db }} \
+            --views ejs --dialect sqlite --source . --target /tmp/free-combo --no-install
+          cd /tmp/free-combo
           npm install --no-audit --no-fund
           npm run ci
 
