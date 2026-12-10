@@ -54,6 +54,64 @@ export class TypeOrmRbacRepository implements RbacRepository {
     }));
   }
 
+  async createRole(input: {
+    id: string;
+    name: string;
+    description: string | null;
+    permissionCodes: readonly string[];
+  }): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager.getRepository(Role).save({ id: input.id, name: input.name, description: input.description });
+      const permissions = await manager.getRepository(Permission).find({
+        where: { code: In([...input.permissionCodes]) },
+      });
+      const grants = permissions.map((permission) => ({
+        roleId: input.id,
+        permissionId: permission.id,
+      }));
+      if (grants.length > 0) await manager.getRepository(RolePermission).save(grants);
+    });
+  }
+
+  async updateRole(input: {
+    id: string;
+    description: string | null;
+    permissionCodes?: readonly string[];
+  }): Promise<RoleRecord | null> {
+    return this.dataSource.transaction(async (manager) => {
+      const role = await manager.getRepository(Role).findOne({ where: { id: input.id } });
+      if (role === null) return null;
+      await manager.getRepository(Role).update({ id: input.id }, { description: input.description });
+      let codes: readonly string[];
+      if (input.permissionCodes !== undefined) {
+        await manager.getRepository(RolePermission).delete({ roleId: input.id });
+        const permissions = await manager.getRepository(Permission).find({
+          where: { code: In([...input.permissionCodes]) },
+        });
+        if (permissions.length > 0) {
+          await manager.getRepository(RolePermission).save(
+            permissions.map((permission) => ({ roleId: input.id, permissionId: permission.id })),
+          );
+        }
+        codes = permissions.map((permission) => permission.code);
+      } else {
+        codes = [...(await this.permissionsByRole()).get(input.id) ?? []];
+      }
+      return { id: role.id, name: role.name, description: input.description, permissions: [...codes].sort() };
+    });
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      const role = await manager.getRepository(Role).findOne({ where: { id } });
+      if (role === null) return false;
+      await manager.getRepository(RolePermission).delete({ roleId: id });
+      await manager.getRepository(UserRole).delete({ roleId: id });
+      await manager.getRepository(Role).delete({ id });
+      return true;
+    });
+  }
+
   async assignRole(userId: string, roleId: string): Promise<AssignRoleResult> {
     const [user, role] = await Promise.all([
       this.dataSource.getRepository(User).findOne({ where: { id: userId } }),

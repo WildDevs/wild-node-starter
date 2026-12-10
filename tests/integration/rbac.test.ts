@@ -166,4 +166,101 @@ describe('rbac management', () => {
       await app.db.close();
     }
   });
+
+  it('creates, updates and deletes custom roles while protecting admin', async () => {
+    const app = await createTestApp({ authMode: 'session' });
+    try {
+      await app.db.seed();
+      const loginResponse = await login(app, 'admin@example.com', 'admin-dev-password');
+      const cookie = cookieNamed(loginResponse.headers['set-cookie'], 'sid');
+      const csrf = loginResponse.json<{ csrfToken: string }>().csrfToken;
+      const headers = { cookie, 'x-csrf-token': csrf };
+
+      const roles = await app.server.inject({
+        method: 'GET',
+        url: '/api/v1/rbac/roles',
+        headers: { cookie },
+      });
+      const adminRole = roles.json<{ data: { id: string; name: string }[] }>().data.find(
+        (role) => role.name === 'admin',
+      );
+
+      const created = await app.server.inject({
+        method: 'POST',
+        url: '/api/v1/rbac/roles',
+        headers,
+        payload: { name: 'editor', description: 'Edits users', permissions: ['users:read'] },
+      });
+      expect(created.status).toBe(201);
+      const editor = created.json<{ id: string; permissions: string[] }>();
+      expect(editor.permissions).toEqual(['users:read']);
+
+      const duplicate = await app.server.inject({
+        method: 'POST',
+        url: '/api/v1/rbac/roles',
+        headers,
+        payload: { name: 'editor', permissions: [] },
+      });
+      expect(duplicate.status).toBe(409);
+
+      const updated = await app.server.inject({
+        method: 'PATCH',
+        url: `/api/v1/rbac/roles/${editor.id}`,
+        headers,
+        payload: { description: 'Reads and writes users', permissions: ['users:read', 'users:write'] },
+      });
+      expect(updated.status).toBe(200);
+      expect(updated.json<{ permissions: string[] }>().permissions).toEqual([
+        'users:read',
+        'users:write',
+      ]);
+
+      const adminUpdate = await app.server.inject({
+        method: 'PATCH',
+        url: `/api/v1/rbac/roles/${adminRole?.id ?? ''}`,
+        headers,
+        payload: { description: 'hacked' },
+      });
+      expect(adminUpdate.status).toBe(403);
+
+      const unknownPermission = await app.server.inject({
+        method: 'PATCH',
+        url: `/api/v1/rbac/roles/${editor.id}`,
+        headers,
+        payload: { description: 'bad', permissions: ['nope:read'] },
+      });
+      expect(unknownPermission.status).toBe(400);
+
+      const deleted = await app.server.inject({
+        method: 'DELETE',
+        url: `/api/v1/rbac/roles/${editor.id}`,
+        headers,
+      });
+      expect(deleted.status).toBe(204);
+
+      const adminDelete = await app.server.inject({
+        method: 'DELETE',
+        url: `/api/v1/rbac/roles/${adminRole?.id ?? ''}`,
+        headers,
+      });
+      expect(adminDelete.status).toBe(403);
+
+      const missing = await app.server.inject({
+        method: 'DELETE',
+        url: `/api/v1/rbac/roles/${editor.id}`,
+        headers,
+      });
+      expect(missing.status).toBe(404);
+
+      const repository = app.auditRepository;
+      if (repository !== undefined) {
+        const events = await repository.query({ limit: 50, offset: 0 });
+        expect(events.rows.some((row) => row.action === 'role.created')).toBe(true);
+        expect(events.rows.some((row) => row.action === 'role.updated')).toBe(true);
+        expect(events.rows.some((row) => row.action === 'role.deleted')).toBe(true);
+      }
+    } finally {
+      await app.db.close();
+    }
+  });
 });

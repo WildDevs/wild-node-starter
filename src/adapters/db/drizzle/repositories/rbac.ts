@@ -69,6 +69,57 @@ export class DrizzleRbacRepository implements RbacRepository {
     return toRoles(rows);
   }
 
+  async createRole(input: {
+    id: string;
+    name: string;
+    description: string | null;
+    permissionCodes: readonly string[];
+  }): Promise<void> {
+    await this.executor.transaction(async (executor) => {
+      await executor.run(sql`insert into roles (id, name, description) values (${input.id}, ${input.name}, ${input.description})`);
+      for (const code of input.permissionCodes) {
+        await executor.run(sql`insert into role_permissions (role_id, permission_id) select ${input.id}, id from permissions where code = ${code}`);
+      }
+    });
+  }
+
+  async updateRole(input: {
+    id: string;
+    description: string | null;
+    permissionCodes?: readonly string[];
+  }): Promise<RoleRecord | null> {
+    return this.executor.transaction(async (executor) => {
+      const roles = await executor.rows<{ id: string; name: string }>(sql`select id, name from roles where id = ${input.id}`);
+      const role = roles[0];
+      if (role === undefined) return null;
+      await executor.run(sql`update roles set description = ${input.description} where id = ${input.id}`);
+      let permissions = input.permissionCodes;
+      if (permissions !== undefined) {
+        await executor.run(sql`delete from role_permissions where role_id = ${input.id}`);
+        for (const code of permissions) {
+          await executor.run(sql`insert into role_permissions (role_id, permission_id) select ${input.id}, id from permissions where code = ${code}`);
+        }
+      } else {
+        const rows = await executor.rows<{ code: string }>(sql`
+          select permissions.code from role_permissions
+          inner join permissions on permissions.id = role_permissions.permission_id
+          where role_permissions.role_id = ${input.id}
+        `);
+        permissions = rows.map((row) => row.code);
+      }
+      return { id: role.id, name: role.name, description: input.description, permissions: [...permissions].sort() };
+    });
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    const existing = await this.executor.rows<{ id: string }>(sql`select id from roles where id = ${id}`);
+    if (existing.length === 0) return false;
+    await this.executor.run(sql`delete from role_permissions where role_id = ${id}`);
+    await this.executor.run(sql`delete from user_roles where role_id = ${id}`);
+    await this.executor.run(sql`delete from roles where id = ${id}`);
+    return true;
+  }
+
   async assignRole(userId: string, roleId: string): Promise<AssignRoleResult> {
     const users = await this.executor.rows<{ id: string }>(
       sql`select id from users where id = ${userId}`,

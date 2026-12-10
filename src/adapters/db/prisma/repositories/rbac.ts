@@ -59,6 +59,80 @@ export class PrismaRbacRepository implements RbacRepository {
     return (user?.roles ?? []).map((entry) => toRole(entry.role));
   }
 
+  async createRole(input: {
+    id: string;
+    name: string;
+    description: string | null;
+    permissionCodes: readonly string[];
+  }): Promise<void> {
+    const permissions = await this.prisma.permission.findMany({
+      where: { code: { in: [...input.permissionCodes] } },
+      select: { id: true },
+    });
+    await this.prisma.role.create({
+      data: {
+        id: input.id,
+        name: input.name,
+        description: input.description,
+        permissions: {
+          create: permissions.map((permission) => ({ permissionId: permission.id })),
+        },
+      },
+    });
+  }
+
+  async updateRole(input: {
+    id: string;
+    description: string | null;
+    permissionCodes?: readonly string[];
+  }): Promise<RoleRecord | null> {
+    const role = await this.prisma.role.findUnique({ where: { id: input.id } });
+    if (role === null) return null;
+    let codes: readonly string[];
+    if (input.permissionCodes !== undefined) {
+      const permissions = await this.prisma.permission.findMany({
+        where: { code: { in: [...input.permissionCodes] } },
+        select: { id: true, code: true },
+      });
+      await this.prisma.$transaction([
+        this.prisma.rolePermission.deleteMany({ where: { roleId: input.id } }),
+        this.prisma.role.update({
+          where: { id: input.id },
+          data: {
+            description: input.description,
+            permissions: {
+              create: permissions.map((permission) => ({ permissionId: permission.id })),
+            },
+          },
+        }),
+      ]);
+      codes = permissions.map((permission) => permission.code);
+    } else {
+      await this.prisma.role.update({
+        where: { id: input.id },
+        data: { description: input.description },
+      });
+      const grants = await this.prisma.rolePermission.findMany({
+        where: { roleId: input.id },
+        include: { permission: { select: { code: true } } },
+      });
+      codes = grants.map((grant) => grant.permission.code);
+    }
+    return {
+      id: role.id,
+      name: role.name,
+      description: input.description,
+      permissions: [...codes].sort(),
+    };
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    const role = await this.prisma.role.findUnique({ where: { id }, select: { id: true } });
+    if (role === null) return false;
+    await this.prisma.role.delete({ where: { id } });
+    return true;
+  }
+
   async assignRole(userId: string, roleId: string): Promise<AssignRoleResult> {
     const [user, role] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } }),

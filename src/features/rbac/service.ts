@@ -1,4 +1,5 @@
 import { AppError } from '../../core/errors.js';
+import { uuidv7 } from 'uuidv7';
 import type { Logger } from '../../core/logger.js';
 import type {
   AssignRoleResult,
@@ -18,18 +19,39 @@ export interface RbacService {
   listRoles(): Promise<readonly RoleRecord[]>;
   listPermissions(): Promise<readonly PermissionRecord[]>;
   listUserRoles(userId: string): Promise<readonly RoleRecord[]>;
+  createRole(input: {
+    actorId: string;
+    name: string;
+    description: string | null;
+    permissions: readonly string[];
+    meta: AuditMeta;
+  }): Promise<RoleRecord>;
+  updateRole(input: {
+    actorId: string;
+    roleId: string;
+    description: string | null;
+    permissions: readonly string[] | undefined;
+    meta: AuditMeta;
+  }): Promise<RoleRecord>;
+  deleteRole(input: { actorId: string; roleId: string; meta: AuditMeta }): Promise<void>;
   assignRole(input: {
     actorId: string;
     userId: string;
     roleId: string;
-    meta: { requestId: string; ip: string; userAgent: string | null };
+    meta: AuditMeta;
   }): Promise<readonly RoleRecord[]>;
   revokeRole(input: {
     actorId: string;
     userId: string;
     roleId: string;
-    meta: { requestId: string; ip: string; userAgent: string | null };
+    meta: AuditMeta;
   }): Promise<void>;
+}
+
+export interface AuditMeta {
+  readonly requestId: string;
+  readonly ip: string;
+  readonly userAgent: string | null;
 }
 
 export interface RbacServiceOptions {
@@ -52,8 +74,8 @@ export function createRbacService(options: RbacServiceOptions): RbacService {
 
   async function record(input: {
     actorId: string;
-    action: 'role.assigned' | 'role.revoked';
-    userId: string;
+    action: 'role.assigned' | 'role.revoked' | 'role.created' | 'role.updated' | 'role.deleted';
+    userId?: string;
     roleId: string;
     outcome: 'success' | 'failure';
     reason?: string;
@@ -63,8 +85,9 @@ export function createRbacService(options: RbacServiceOptions): RbacService {
       actorId: input.actorId,
       actorType: 'user',
       action: input.action,
-      targetType: 'user',
-      targetId: input.userId,
+      ...(input.userId === undefined
+        ? {}
+        : { targetType: 'user', targetId: input.userId }),
       outcome: input.outcome,
       ...(input.reason === undefined ? {} : { reason: input.reason }),
       requestId: input.meta.requestId,
@@ -74,10 +97,67 @@ export function createRbacService(options: RbacServiceOptions): RbacService {
     });
   }
 
+  async function validatePermissions(codes: readonly string[]): Promise<void> {
+    const known = new Set((await options.repository.listPermissions()).map((entry) => entry.code));
+    const unknown = codes.filter((code) => !known.has(code));
+    if (unknown.length > 0) {
+      throw AppError.validation(`Unknown permissions: ${unknown.join(', ')}`);
+    }
+  }
+
+  async function findRole(roleId: string): Promise<RoleRecord> {
+    const role = (await options.repository.listRoles()).find((entry) => entry.id === roleId);
+    if (role === undefined) throw AppError.notFound('Role does not exist.');
+    return role;
+  }
+
   return {
     listRoles: () => options.repository.listRoles(),
     listPermissions: () => options.repository.listPermissions(),
     listUserRoles: rolesOf,
+
+    async createRole(input) {
+      const name = input.name.trim();
+      if (!/^[a-z][a-z0-9_-]{2,63}$/.test(name)) {
+        throw AppError.validation(
+          'Role name must be 3-64 characters: lowercase letters, digits, dash or underscore.',
+        );
+      }
+      const duplicate = (await options.repository.listRoles()).some((role) => role.name === name);
+      if (duplicate) throw AppError.conflict('A role with this name already exists.');
+      await validatePermissions(input.permissions);
+      const roleId = uuidv7();
+      await options.repository.createRole({
+        id: roleId,
+        name,
+        description: input.description,
+        permissionCodes: input.permissions,
+      });
+      await record({ ...input, action: 'role.created', roleId, outcome: 'success' });
+      return findRole(roleId);
+    },
+
+    async updateRole(input) {
+      const role = await findRole(input.roleId);
+      if (role.name === 'admin') throw AppError.forbidden('The admin role is a system role.');
+      if (input.permissions !== undefined) await validatePermissions(input.permissions);
+      const updated = await options.repository.updateRole({
+        id: input.roleId,
+        description: input.description,
+        ...(input.permissions === undefined ? {} : { permissionCodes: input.permissions }),
+      });
+      if (updated === null) throw AppError.notFound('Role does not exist.');
+      await record({ ...input, action: 'role.updated', outcome: 'success' });
+      return updated;
+    },
+
+    async deleteRole(input) {
+      const role = await findRole(input.roleId);
+      if (role.name === 'admin') throw AppError.forbidden('The admin role is a system role.');
+      const deleted = await options.repository.deleteRole(input.roleId);
+      if (!deleted) throw AppError.notFound('Role does not exist.');
+      await record({ ...input, action: 'role.deleted', outcome: 'success' });
+    },
 
     async assignRole(input) {
       const result: AssignRoleResult = await options.repository.assignRole(

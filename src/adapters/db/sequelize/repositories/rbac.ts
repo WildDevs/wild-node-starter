@@ -1,4 +1,4 @@
-import type { QueryInterface } from 'sequelize';
+import { Op, type QueryInterface } from 'sequelize';
 
 import type {
   AssignRoleResult,
@@ -60,6 +60,48 @@ export class SequelizeRbacRepository implements RbacRepository {
     return (user?.roles ?? []).map(toRole);
   }
 
+  async createRole(input: {
+    id: string;
+    name: string;
+    description: string | null;
+    permissionCodes: readonly string[];
+  }): Promise<void> {
+    const role = await this.deps.roleModel.create({
+      id: input.id,
+      name: input.name,
+      description: input.description,
+    });
+    const permissions = await this.deps.permissionModel.findAll({
+      where: { code: { [Op.in]: [...input.permissionCodes] } },
+    });
+    await setRolePermissions(role, permissions);
+  }
+
+  async updateRole(input: {
+    id: string;
+    description: string | null;
+    permissionCodes?: readonly string[];
+  }): Promise<RoleRecord | null> {
+    const role = await this.deps.roleModel.findByPk(input.id);
+    if (role === null) return null;
+    await this.deps.roleModel.update({ description: input.description }, { where: { id: input.id } });
+    if (input.permissionCodes !== undefined) {
+      const permissions = await this.deps.permissionModel.findAll({
+        where: { code: { [Op.in]: [...input.permissionCodes] } },
+      });
+      await setRolePermissions(role, permissions);
+    }
+    const current = await this.deps.roleModel.findByPk(input.id, {
+      include: [{ model: this.deps.permissionModel, as: 'permissions' }],
+    });
+    return current === null ? null : toRole(current as unknown as RoleWithPermissions);
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    const deleted = await this.deps.roleModel.destroy({ where: { id } });
+    return deleted > 0;
+  }
+
   async assignRole(userId: string, roleId: string): Promise<AssignRoleResult> {
     const [user, role] = await Promise.all([
       this.deps.userModel.findByPk(userId),
@@ -100,4 +142,15 @@ function toRole(role: RoleWithPermissions): RoleRecord {
     description: role.description,
     permissions: (role.permissions ?? []).map((permission) => permission.code).sort(),
   };
+}
+
+function setRolePermissions(
+  role: unknown,
+  permissions: readonly unknown[],
+): Promise<void> {
+  const target = role as { setPermissions?: (value: readonly unknown[]) => Promise<void> };
+  if (typeof target.setPermissions !== 'function') {
+    throw new Error('role model is missing the permissions association');
+  }
+  return target.setPermissions(permissions);
 }

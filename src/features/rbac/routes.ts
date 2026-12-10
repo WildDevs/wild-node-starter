@@ -26,11 +26,91 @@ const userRoleParams = {
   },
 } as const;
 
+const roleParams = {
+  type: 'object',
+  required: ['id'],
+  additionalProperties: false,
+  properties: { id: { type: 'string', minLength: 1, maxLength: 64 } },
+} as const;
+
+const createRoleBody = {
+  type: 'object',
+  required: ['name'],
+  additionalProperties: false,
+  properties: {
+    name: { type: 'string', minLength: 3, maxLength: 64 },
+    description: { type: ['string', 'null'], maxLength: 255 },
+    permissions: { type: 'array', items: { type: 'string' }, maxItems: 100, default: [] },
+  },
+} as const;
+
+const updateRoleBody = {
+  type: 'object',
+  required: ['description'],
+  additionalProperties: false,
+  properties: {
+    description: { type: ['string', 'null'], maxLength: 255 },
+    permissions: { type: 'array', items: { type: 'string' }, maxItems: 100 },
+  },
+} as const;
+
 export function rbacRoutes(deps: {
   readonly service: RbacService;
   readonly auth: AuthPort;
 }): RouteDefinition[] {
   return [
+    defineRoute({
+      method: 'POST',
+      path: '/api/v1/rbac/roles',
+      schema: { body: createRoleBody },
+      handler: async (request) => {
+        const principal = await requirePrincipal(deps.auth, request, 'roles:manage');
+        const body = request.body as {
+          name: string;
+          description?: string | null;
+          permissions?: string[];
+        };
+        const role = await deps.service.createRole({
+          actorId: principal.id,
+          name: body.name,
+          description: body.description ?? null,
+          permissions: body.permissions ?? [],
+          meta: normalizeMeta(requestAuditMeta(request)),
+        });
+        return { status: 201, body: role };
+      },
+    }),
+    defineRoute({
+      method: 'PATCH',
+      path: '/api/v1/rbac/roles/:id',
+      schema: { params: roleParams, body: updateRoleBody },
+      handler: async (request) => {
+        const principal = await requirePrincipal(deps.auth, request, 'roles:manage');
+        const body = request.body as { description: string | null; permissions?: string[] };
+        const role = await deps.service.updateRole({
+          actorId: principal.id,
+          roleId: request.params.id ?? '',
+          description: body.description,
+          permissions: body.permissions,
+          meta: normalizeMeta(requestAuditMeta(request)),
+        });
+        return { status: 200, body: role };
+      },
+    }),
+    defineRoute({
+      method: 'DELETE',
+      path: '/api/v1/rbac/roles/:id',
+      schema: { params: roleParams },
+      handler: async (request) => {
+        const principal = await requirePrincipal(deps.auth, request, 'roles:manage');
+        await deps.service.deleteRole({
+          actorId: principal.id,
+          roleId: request.params.id ?? '',
+          meta: normalizeMeta(requestAuditMeta(request)),
+        });
+        return { status: 204 };
+      },
+    }),
     defineRoute({
       method: 'GET',
       path: '/api/v1/rbac/roles',

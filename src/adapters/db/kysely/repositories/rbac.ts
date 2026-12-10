@@ -76,6 +76,60 @@ export class KyselyRbacRepository implements RbacRepository {
     return toRoles(result.rows);
   }
 
+  async createRole(input: {
+    id: string;
+    name: string;
+    description: string | null;
+    permissionCodes: readonly string[];
+  }): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      await trx.insertInto('roles').values({ id: input.id, name: input.name, description: input.description }).execute();
+      const permissions = await trx
+        .selectFrom('permissions')
+        .select('id')
+        .where('code', 'in', [...input.permissionCodes])
+        .execute();
+      if (permissions.length > 0) {
+        await trx
+          .insertInto('role_permissions')
+          .values(permissions.map((permission) => ({ role_id: input.id, permission_id: permission.id })))
+          .execute();
+      }
+    });
+  }
+
+  async updateRole(input: {
+    id: string;
+    description: string | null;
+    permissionCodes?: readonly string[];
+  }): Promise<RoleRecord | null> {
+    return this.db.transaction().execute(async (trx) => {
+      const role = await trx.selectFrom('roles').select(['id', 'name', 'description']).where('id', '=', input.id).executeTakeFirst();
+      if (role === undefined) return null;
+      await trx.updateTable('roles').set({ description: input.description }).where('id', '=', input.id).execute();
+      let permissions = input.permissionCodes;
+      if (permissions !== undefined) {
+        await trx.deleteFrom('role_permissions').where('role_id', '=', input.id).execute();
+        const rows = await trx.selectFrom('permissions').select(['id', 'code']).where('code', 'in', [...permissions]).execute();
+        if (rows.length > 0) {
+          await trx
+            .insertInto('role_permissions')
+            .values(rows.map((permission) => ({ role_id: input.id, permission_id: permission.id })))
+            .execute();
+        }
+        permissions = rows.map((permission) => permission.code);
+      } else {
+        permissions = (await trx.selectFrom('role_permissions').innerJoin('permissions', 'permissions.id', 'role_permissions.permission_id').select('permissions.code').where('role_permissions.role_id', '=', input.id).execute()).map((row) => row.code);
+      }
+      return { id: role.id, name: role.name, description: input.description, permissions: [...permissions].sort() };
+    });
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    const result = await this.db.deleteFrom('roles').where('id', '=', id).executeTakeFirst();
+    return Number(result.numDeletedRows ?? 0) > 0;
+  }
+
   async assignRole(userId: string, roleId: string): Promise<AssignRoleResult> {
     const user = await this.db
       .selectFrom('users')

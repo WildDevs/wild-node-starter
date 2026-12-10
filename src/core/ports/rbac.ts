@@ -26,6 +26,18 @@ export interface RbacRepository {
   listRoles(): Promise<readonly RoleRecord[]>;
   listPermissions(): Promise<readonly PermissionRecord[]>;
   listUserRoles(userId: string): Promise<readonly RoleRecord[]>;
+  createRole(input: {
+    id: string;
+    name: string;
+    description: string | null;
+    permissionCodes: readonly string[];
+  }): Promise<void>;
+  updateRole(input: {
+    id: string;
+    description: string | null;
+    permissionCodes?: readonly string[];
+  }): Promise<RoleRecord | null>;
+  deleteRole(id: string): Promise<boolean>;
   assignRole(userId: string, roleId: string): Promise<AssignRoleResult>;
   revokeRole(userId: string, roleId: string): Promise<boolean>;
 }

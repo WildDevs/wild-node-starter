@@ -9,9 +9,10 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Added
 
 - RBAC management API across all five DB adapters: role and permission
-  catalogs, user-role assignment/revocation with idempotent assign and 404s,
-  roles:manage/users:read enforcement, audit events role.assigned and
-  role.revoked.
+  catalogs, role CRUD (create/update/delete, admin role protected, duplicate
+  and unknown-permission validation), user-role assignment/revocation with
+  idempotent assign and 404s, roles:manage/users:read enforcement, audit
+  events role.created/updated/deleted/assigned/revoked.
 - CI security workflow (security.yml): production dependency audit gated at
   high, CodeQL security-extended for JavaScript/TypeScript, gitleaks secret
   scan, Trivy filesystem misconfig/secret scan and an SPDX SBOM artifact.
