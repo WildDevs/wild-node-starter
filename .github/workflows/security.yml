@@ -1,0 +1,72 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 5 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  dependency-audit:
+    name: dependency audit (prod)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - run: npm install --no-audit --no-fund
+      - name: fail on high or critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+
+  codeql:
+    name: codeql (javascript-typescript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+      - run: npm install --no-audit --no-fund
+      - uses: github/codeql-action/analyze@v3
+
+  secret-scan:
+    name: secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: gitleaks detect (working tree)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 \
+            detect --source=/repo --no-git --redact -v
+
+  filesystem-scan:
+    name: filesystem scan (trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: trivy misconfig and secret scan
+        run: |
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.77.0 \
+            fs --scanners misconfig,secret --severity HIGH,CRITICAL \
+            --exit-code 1 /repo
+
+  sbom:
+    name: sbom (spdx)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          artifact-name: sbom.spdx.json

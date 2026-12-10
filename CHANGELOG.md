@@ -8,6 +8,12 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- CI security workflow (security.yml): production dependency audit gated at
+  high, CodeQL security-extended for JavaScript/TypeScript, gitleaks secret
+  scan, Trivy filesystem misconfig/secret scan and an SPDX SBOM artifact.
+  Production audit is also part of npm run ci. Dependency overrides clear the
+  known tar/minimatch/prisma-config highs; the Prisma CLI moved to
+  devDependencies with a postinstall wrapper that skips production installs.
 - Audit trail: append-only `audit_events` (migration 003) with identical
   storage in Sequelize, Kysely, Drizzle, TypeORM and Prisma, AuditPort/
   AuditRepository, AuditService with canonical HMAC integrity hashes, events

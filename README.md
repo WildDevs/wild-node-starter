@@ -80,6 +80,9 @@ shared by both HTTP adapters:
 - append-only audit trail (`audit_events`) for logins, failures, user creation,
   authorization denials and audit reads, with HMAC integrity hashes and a
   paginated admin API at `GET /api/v1/audit`
+- CI security workflow: production dependency audit (high/critical),
+  CodeQL security-extended, gitleaks, Trivy misconfig/secret scan and an SPDX
+  SBOM; `npm run ci` also runs the production audit
 - configurable `TRUST_PROXY` and `REQUEST_TIMEOUT_MS`
 - HttpOnly/SameSite=Lax session cookies, SHA-256 token hashes, argon2id
 

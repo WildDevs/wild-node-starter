@@ -69,9 +69,10 @@
     "openapi:check": "tsx src/scripts/openapi.ts --check",
     "views:check": "tsx src/scripts/check-views.ts",
     "test:dialect": "vitest run tests/integration/dialects.test.ts",
-    "ci": "npm run lint && npm run typecheck && npm run test && npm run openapi:check && npm run build",
-    "postinstall": "prisma generate --schema src/adapters/db/prisma/schema.prisma",
-    "prisma:generate": "prisma generate --schema src/adapters/db/prisma/schema.prisma"
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run openapi:check && npm run build && npm run audit:prod",
+    "postinstall": "node scripts/prisma-generate.mjs",
+    "prisma:generate": "prisma generate --schema src/adapters/db/prisma/schema.prisma",
+    "audit:prod": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
@@ -99,7 +100,6 @@
     "pino": "10.4.0",
     "preact": "11.3.0",
     "preact-render-to-string": "6.8.4",
-    "prisma": "6.19.3",
     "reflect-metadata": "0.2.2",
     "sequelize": "6.37.8",
     "sqlite3": "6.0.1",
@@ -127,6 +127,13 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "prisma": "6.19.3"
+  },
+  "overrides": {
+    "tar": "^8.1.7",
+    "minimatch": "^11.0.12",
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6"
   }
 }

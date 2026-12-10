@@ -34,8 +34,8 @@ const DB_DEPENDENCIES = {
     devDependencies: ['@types/better-sqlite3'],
   },
   prisma: {
-    dependencies: ['@prisma/client', 'prisma'],
-    devDependencies: [],
+    dependencies: ['@prisma/client'],
+    devDependencies: ['prisma'],
   },
 };
 const ALL_DB_DEPENDENCIES = {
@@ -48,10 +48,9 @@ const ALL_DB_DEPENDENCIES = {
     'typeorm',
     'reflect-metadata',
     '@prisma/client',
-    'prisma',
     'better-sqlite3',
   ],
-  devDependencies: ['@types/better-sqlite3'],
+  devDependencies: ['@types/better-sqlite3', 'prisma'],
 };
 const HTTP_DEPENDENCIES = {
   fastify: {
@@ -603,7 +602,7 @@ async function applyPrismaLayer(dbAdapter, dialect) {
   const pkg = JSON.parse(await readFile(file, 'utf8'));
   pkg.scripts ??= {};
   if (dbAdapter === 'prisma') {
-    const generate = 'prisma generate --schema src/adapters/db/prisma/schema.prisma';
+    const generate = 'node scripts/prisma-generate.mjs';
     pkg.scripts.postinstall = generate;
     pkg.scripts['prisma:generate'] = generate;
   } else {
