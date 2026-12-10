@@ -81,7 +81,7 @@ shared by both HTTP adapters:
   authorization denials and audit reads, with HMAC integrity hashes and a
   paginated admin API at `GET /api/v1/audit`
 - RBAC management API: role/permission catalogs and user-role assignment
-  (Sequelize profile first, other DB adapters follow), audited
+  across all five DB adapters, audited
 - CI security workflow: production dependency audit (high/critical),
   CodeQL security-extended, gitleaks, Trivy misconfig/secret scan and an SPDX
   SBOM; `npm run ci` also runs the production audit

@@ -214,10 +214,10 @@ async function pruneAdapters(keepHttp, keepDb) {
   // Adapter-specific conformance tests reference the removed adapter.
   const adapterTests = {
     sequelize: ['database-conformance.test.ts'],
-    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts', 'rbac.test.ts'],
-    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts', 'rbac.test.ts'],
-    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts', 'rbac.test.ts'],
-    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts', 'rbac.test.ts'],
+    kysely: ['kysely-conformance.test.ts', 'kysely-repositories.test.ts'],
+    drizzle: ['drizzle-conformance.test.ts', 'drizzle-repositories.test.ts'],
+    typeorm: ['typeorm-conformance.test.ts', 'typeorm-repositories.test.ts'],
+    prisma: ['prisma-conformance.test.ts', 'prisma-repositories.test.ts'],
   };
   for (const [adapter, files] of Object.entries(adapterTests)) {
     if (adapter === keepDb) continue;
@@ -452,6 +452,7 @@ export interface ActiveDatabaseOptions {
 import { PrismaDatabase } from './prisma/index.js';
 import { PrismaAuthRepository } from './prisma/repositories/auth.js';
 import { PrismaAuditRepository } from './prisma/repositories/audit.js';
+import { PrismaRbacRepository } from './prisma/repositories/rbac.js';
 import { PrismaUsersRepository } from './prisma/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -468,6 +469,7 @@ export async function createActiveDatabase(
     users: new PrismaUsersRepository(db.client),
     auth: new PrismaAuthRepository(db.client),
     audit: new PrismaAuditRepository(db.client),
+    rbac: new PrismaRbacRepository(db.client),
   };
 }
 `;
@@ -478,6 +480,7 @@ export async function createActiveDatabase(
 import { TypeOrmDatabase } from './typeorm/index.js';
 import { TypeOrmAuthRepository } from './typeorm/repositories/auth.js';
 import { TypeOrmAuditRepository } from './typeorm/repositories/audit.js';
+import { TypeOrmRbacRepository } from './typeorm/repositories/rbac.js';
 import { TypeOrmUsersRepository } from './typeorm/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -494,6 +497,7 @@ export async function createActiveDatabase(
     users: new TypeOrmUsersRepository(db.dataSource),
     auth: new TypeOrmAuthRepository(db.dataSource),
     audit: new TypeOrmAuditRepository(db.dataSource),
+    rbac: new TypeOrmRbacRepository(db.dataSource),
   };
 }
 `;
@@ -504,6 +508,7 @@ export async function createActiveDatabase(
 import { DrizzleDatabase } from './drizzle/index.js';
 import { DrizzleAuthRepository } from './drizzle/repositories/auth.js';
 import { DrizzleAuditRepository } from './drizzle/repositories/audit.js';
+import { DrizzleRbacRepository } from './drizzle/repositories/rbac.js';
 import { DrizzleUsersRepository } from './drizzle/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -520,6 +525,7 @@ export async function createActiveDatabase(
     users: new DrizzleUsersRepository(db.executor),
     auth: new DrizzleAuthRepository(db.executor),
     audit: new DrizzleAuditRepository(db.executor),
+    rbac: new DrizzleRbacRepository(db.executor),
   };
 }
 `;
@@ -530,6 +536,7 @@ export async function createActiveDatabase(
 import { KyselyDatabase } from './kysely/index.js';
 import { KyselyAuthRepository } from './kysely/repositories/auth.js';
 import { KyselyAuditRepository } from './kysely/repositories/audit.js';
+import { KyselyRbacRepository } from './kysely/repositories/rbac.js';
 import { KyselyUsersRepository } from './kysely/repositories/users.js';
 ${types}
 export async function createActiveDatabase(
@@ -546,6 +553,7 @@ export async function createActiveDatabase(
     users: new KyselyUsersRepository(db.native),
     auth: new KyselyAuthRepository(db.native),
     audit: new KyselyAuditRepository(db.native),
+    rbac: new KyselyRbacRepository(db.native),
   };
 }
 `;
