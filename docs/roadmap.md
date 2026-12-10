@@ -11,6 +11,14 @@ production runs natively under PM2.
 - Security baseline: helmet headers, enforced strict CSP (no inline styles or
   scripts), CORS allowlist, CSRF (signed challenge + session-bound token +
   Sec-Fetch-Site), rate limits, trust proxy, request timeouts.
+- RBAC management: role CRUD, assign/revoke, dedicated `audit:read`
+  permission, admin-only routes, audit events for every change, persisted in
+  all five DB adapters.
+- Auth completion (core): session listing and revoke-all, expired-session
+  cleanup, password policy for operator-created accounts, audit-backed login
+  lockout per email and source IP.
+- Observability: structured access logs for both HTTP adapters, protected
+  Prometheus endpoint and adapter-independent HTTP request/duration metrics.
 - Append-only audit trail with HMAC integrity hashes, events for login
   success/failure, logout, user creation, authorization denials and audit
   reads; admin read API; storage in all five DB adapters.
@@ -20,11 +28,8 @@ production runs natively under PM2.
 
 ## Next: P0
 
-- RBAC management: roles CRUD, assign/revoke, dedicated `audit:read`
-  permission, admin-only routes, audit events for every change.
 - Auth completion: password reset, email verification, MFA (TOTP/WebAuthn),
-  API keys/service auth, session listing and revoke-all, expired-session
-  cleanup, account lockout/backoff, password policy and breach check.
+  API keys/service auth, breach check.
 - Audit hardening: transactional outbox semantics for audit writes, hash
   chaining with a verify job, retention policy and SIEM shipping profile.
 - Supply chain: pin GitHub Actions by SHA, signed releases/provenance,
@@ -32,8 +37,8 @@ production runs natively under PM2.
 
 ## Next: P1
 
-- Observability: OpenTelemetry traces, Prometheus metrics, access logs for
-  both adapters, error reporting, dashboards and alert rules.
+- Observability: OpenTelemetry traces, error reporting, dashboards and alert
+  rules (metrics, access logs and the protected endpoint are done).
 - Data: soft delete, GDPR export/delete, optimistic locking, cursor
   pagination, down migrations, production-safe seeding, backup/restore
   runbook, retention jobs.

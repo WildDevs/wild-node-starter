@@ -7,13 +7,13 @@ import { isLockedOut } from '../../src/features/auth/lockout.js';
 type AuditQuery = AuditService['query'];
 
 function fakeAudit(events: Partial<AuditEventRecord>[]): Pick<AuditService, 'query'> {
-  const query: AuditQuery = async (filters) => {
+  const query: AuditQuery = (filters) => {
     const rows = events
       .filter((event) => event.action === filters.action && event.outcome === filters.outcome)
       .filter((event) => event.targetType === filters.targetType && event.targetId === filters.targetId)
       .filter((event) => event.occurredAt !== undefined && event.occurredAt >= (filters.from ?? new Date(0)))
       .sort((a, b) => (b.occurredAt?.getTime() ?? 0) - (a.occurredAt?.getTime() ?? 0)) as AuditEventRecord[];
-    return { rows: rows.slice(0, filters.limit), total: rows.length };
+    return Promise.resolve({ rows: rows.slice(0, filters.limit), total: rows.length });
   };
   return { query };
 }

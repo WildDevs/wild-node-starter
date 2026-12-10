@@ -13,16 +13,16 @@ import {
  */
 
 class FakeRepository implements AuthRepository {
-  async listSessions(): Promise<readonly never[]> {
-    return [];
+  listSessions(): Promise<readonly never[]> {
+    return Promise.resolve([]);
   }
 
-  async revokeSessions(): Promise<number> {
-    return 0;
+  revokeSessions(): Promise<number> {
+    return Promise.resolve(0);
   }
 
-  async deleteExpiredSessions(): Promise<number> {
-    return 0;
+  deleteExpiredSessions(): Promise<number> {
+    return Promise.resolve(0);
   }
 
   users: AuthUserRecord[] = [];
