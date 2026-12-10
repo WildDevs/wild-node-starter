@@ -12,6 +12,7 @@ dialect=""
 port=""
 pm=""
 views=""
+auth=""
 db_url=""
 reinit_git="no"
 install="yes"
@@ -28,6 +29,7 @@ Options:
   --port <port>               HTTP port (default 3000)
   --pm <npm|pnpm|yarn|bun>    package manager (default npm)
   --views <engine>           ejs | eta | twig | dot | jsx (default: none)
+  --auth <mode>              allow-all | session (default from profile)
   --db-url <url>              connection URL for non-sqlite dialects
   --reinit-git                replace history with a fresh initial commit
   --no-install                skip the package manager install
@@ -44,6 +46,7 @@ while [ "$#" -gt 0 ]; do
     --port) port="$2"; shift 2 ;;
     --pm) pm="$2"; shift 2 ;;
     --views) views="$2"; shift 2 ;;
+    --auth) auth="$2"; shift 2 ;;
     --db-url) db_url="$2"; shift 2 ;;
     --reinit-git) reinit_git="yes"; shift ;;
     --no-install) install="no"; shift ;;
@@ -72,11 +75,32 @@ if [ -z "$slug" ]; then
   done
 fi
 if [ -z "$profile" ]; then
-  echo 'Available profiles:' >&2
-  for file in "$root"/profiles/*.json; do
-    echo "  - $(basename "$file" .json)" >&2
-  done
-  profile="$(ask 'Profile' 'fastify-sequelize')"
+  echo 'A few questions. The defaults are a good start if you are new.' >&2
+  http="$(ask 'HTTP framework (fastify, express)' 'fastify')"
+  rbac_answer="$(ask 'Login, roles and permissions (RBAC)? (y/N)' 'n')"
+  if [ -z "$views" ]; then
+    views_answer="$(ask 'HTML pages with a view engine? (y/N)' 'n')"
+    case "$views_answer" in
+      y|Y|yes|ja) views="$(ask 'View engine (ejs, eta, twig, dot, jsx; ejs recommended)' 'ejs')" ;;
+      *) views='none' ;;
+    esac
+  fi
+  case "$rbac_answer" in
+    y|Y|yes|ja) auth='session' ;;
+    *) auth='allow-all' ;;
+  esac
+  if [ -z "$dialect" ]; then
+    dialect="$(ask 'Database dialect (sqlite recommended for learning)' 'sqlite')"
+  fi
+  if [ "$http" = 'express' ]; then
+    profile='express-sequelize'
+  elif [ "$auth" = 'session' ]; then
+    profile='fastify-sequelize-rbac'
+  elif [ "$views" != 'none' ]; then
+    profile="fastify-sequelize-$views"
+  else
+    profile='fastify-sequelize'
+  fi
 fi
 if [ -z "$dialect" ]; then
   dialect="$(ask 'Database dialect (sqlite, postgres, mysql, mariadb)' 'sqlite')"
@@ -97,6 +121,7 @@ fi
 
 mount_args=(--name "$name" --slug "$slug" --profile "$profile" --dialect "$dialect" --port "$port" --pm "$pm")
 [ -n "$views" ] && mount_args+=(--views "$views")
+[ -n "$auth" ] && mount_args+=(--auth "$auth")
 [ -n "$db_url" ] && mount_args+=(--db-url "$db_url")
 [ "$reinit_git" = "yes" ] && mount_args+=(--reinit-git)
 

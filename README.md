@@ -27,8 +27,14 @@ npm run dev
 Or with the scaffolder (preview, not yet on npm):
 
 ```bash
-node packages/create-wild-node/index.mjs my-app
+node packages/wild-node-starter/index.mjs my-app
 ```
+
+The scaffolder asks beginner-friendly questions and explains defaults:
+HTTP framework (fastify recommended), login and roles (RBAC), HTML views
+plus engine (ejs recommended), database dialect (sqlite recommended for
+learning), port and package manager (npm recommended). It derives the
+matching profile and writes the tailored project.
 
 Without flags, `./scripts/setup.sh` asks for the values. Windows: the same
 wizard exists as `scripts/setup.ps1`; both call `scripts/mount.mjs`.

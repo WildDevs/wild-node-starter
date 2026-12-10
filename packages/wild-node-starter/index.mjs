@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * create-wild-node: scaffolds a project from the Wild Node Starter template.
+ * wild-node-starter: scaffolds a project from the Wild Node Starter template.
  *
  * Non-interactive:
- *   node index.mjs --name "My App" --slug my-app --profile fastify-sequelize
+ *   wild-node-starter create my-app
+ *   wild-node-starter --name "My App" --slug my-app --profile fastify-sequelize
  *
- * Interactive (TTY): prompts for name, slug and profile after fetching the
- * template profile list. Sources: a local directory, a git URL, or the
- * default GitHub repository.
+ * Interactive (TTY) asks beginner-friendly questions (HTTP framework, RBAC,
+ * views, engine, dialect, port, package manager) and derives the matching
+ * profile and mount flags. Sources: local directory, git URL or the default
+ * GitHub repository.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -17,9 +19,12 @@ import { createInterface } from 'node:readline/promises';
 
 const DEFAULT_SOURCE = 'https://github.com/WildDevs/wild-node-starter.git';
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'coverage', 'dist-artifacts', 'data']);
+const DIALECTS = ['sqlite', 'postgres', 'mysql', 'mariadb'];
+const VIEW_ENGINES = ['none', 'ejs', 'eta', 'twig', 'dot', 'jsx'];
+const AUTH_MODES = ['allow-all', 'session'];
 
 function fail(message) {
-  console.error(`create-wild-node: ${message}`);
+  console.error(`wild-node-starter: ${message}`);
   process.exit(2);
 }
 
@@ -30,8 +35,10 @@ function parseArgs(argv) {
     '--slug',
     '--profile',
     '--dialect',
+    '--db-url',
     '--port',
     '--pm',
+    '--auth',
     '--source',
     '--target',
     '--views',
@@ -40,7 +47,9 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--no-install') options.install = false;
     else if (arg === '--help' || arg === '-h') options.help = true;
-    else if (flags.has(arg)) {
+    else if (arg === 'create' && options.dir === undefined) {
+      // Optional subcommand: `wild-node-starter create my-app`.
+    } else if (flags.has(arg)) {
       const value = argv[i + 1];
       if (value === undefined) fail(`missing value for ${arg}`);
       options[arg.slice(2)] = value;
@@ -82,6 +91,26 @@ async function ask(question, fallback) {
   }
 }
 
+async function askYesNo(question, fallback) {
+  const answer = (await ask(`${question} (y/N)`, fallback ? 'y' : 'n')).toLowerCase();
+  return ['y', 'yes', 'j', 'ja'].includes(answer);
+}
+
+async function askChoice(question, choices, fallback) {
+  console.log(`${question}:`);
+  choices.forEach(([value, hint], index) => {
+    console.log(`  ${index + 1}) ${value}${hint === undefined ? '' : ` (${hint})`}`);
+  });
+  const answer = (await ask('Choose number', fallback)).toLowerCase();
+  const numeric = Number(answer);
+  if (Number.isInteger(numeric) && numeric >= 1 && numeric <= choices.length) {
+    return choices[numeric - 1][0];
+  }
+  const match = choices.map(([value]) => value).find((value) => value === answer);
+  if (match === undefined) fail(`unknown choice: ${answer}`);
+  return match;
+}
+
 function copyTemplate(sourceDir, targetDir) {
   cpSync(sourceDir, targetDir, {
     recursive: true,
@@ -92,19 +121,33 @@ function copyTemplate(sourceDir, targetDir) {
   });
 }
 
+function deriveProfile(http, authMode, views) {
+  if (http === 'express') return 'express-sequelize';
+  if (authMode === 'session') return 'fastify-sequelize-rbac';
+  if (views !== 'none') return `fastify-sequelize-${views}`;
+  return 'fastify-sequelize';
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
-    console.log(`Usage: create-wild-node [project-dir] [options]
+    console.log(`Usage: wild-node-starter [create] [project-dir] [options]
+
+Without flags the CLI asks a few beginner-friendly questions:
+HTTP framework (fastify recommended), login and roles (RBAC), HTML views plus
+engine (ejs recommended), database dialect (sqlite recommended), port and
+package manager (npm recommended).
 
 Options:
   --name <name>        project title
   --slug <slug>        package/repository name (default: slug of the name)
-  --profile <name>     profile from the template (default: fastify-sequelize)
+  --profile <name>     explicit profile; skips the stack questions
   --dialect <dialect>  sqlite | postgres | mysql | mariadb (default: sqlite)
+  --db-url <url>       database URL for non-sqlite dialects
   --port <port>        HTTP port (default: 3000)
   --pm <pm>            npm | pnpm | yarn | bun (default: npm)
-  --views <engine>     ejs | eta | twig | dot | jsx (default: none)
+  --auth <mode>        allow-all | session (default: allow-all)
+  --views <engine>     none | ejs | eta | twig | dot | jsx (default: none)
   --source <dir|url>   template source (default: WildDevs/wild-node-starter)
   --target <dir>       target directory (default: ./<slug>)
   --no-install         skip dependency installation
@@ -116,7 +159,7 @@ Options:
   if (!isGitSource(source) && !existsSync(source)) fail(`source not found: ${source}`);
 
   let name = options.name;
-  let about = options.dir;
+  const about = options.dir;
   let slug = options.slug ?? (about === undefined ? undefined : slugify(about));
 
   if (name === undefined) {
@@ -129,12 +172,13 @@ Options:
   }
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail(`invalid slug: ${slug}`);
 
-  const dialect = options.dialect ?? 'sqlite';
-  if (!['sqlite', 'postgres', 'mysql', 'mariadb'].includes(dialect)) {
-    fail(`unknown dialect: ${dialect}`);
-  }
-  const port = options.port ?? '3000';
-  const pm = options.pm ?? 'npm';
+  let dialect = options.dialect;
+  let dbUrl = options['db-url'];
+  let port = options.port ?? '3000';
+  let pm = options.pm ?? 'npm';
+  let authMode = options.auth ?? 'allow-all';
+  let views = options.views ?? 'none';
+  let profile = options.profile;
 
   const target = path.resolve(options.target ?? about ?? slug);
   if (existsSync(target) && readdirSync(target).length > 0) {
@@ -153,13 +197,57 @@ Options:
   }
 
   const profiles = listProfiles(target);
-  let profile = options.profile;
+
   if (profile === undefined) {
     if (!process.stdin.isTTY) fail('--profile is required in non-interactive mode');
-    console.log('Available profiles:');
-    for (const entry of profiles) console.log(`  - ${entry}`);
-    profile = await ask('Profile', 'fastify-sequelize');
+    console.log('\nA few questions. The defaults are a good start if you are new.\n');
+
+    const http = await askChoice(
+      'HTTP framework',
+      [
+        ['fastify', 'recommended'],
+        ['express', 'classic, more familiar'],
+      ],
+      'fastify',
+    );
+    const rbac = await askYesNo('Do you need login, roles and permissions (RBAC)?', false);
+    const wantsViews = await askYesNo('Do you want HTML pages rendered by a view engine?', false);
+    views = wantsViews
+      ? await askChoice(
+          'View engine',
+          [
+            ['ejs', 'recommended, simple and familiar'],
+            ['eta', 'fast, EJS-like'],
+            ['twig', 'Twig syntax'],
+            ['dot', 'minimal templating'],
+            ['jsx', 'Preact components'],
+          ],
+          'ejs',
+        )
+      : 'none';
+    dialect = await askChoice(
+      'Database dialect',
+      [
+        ['sqlite', 'recommended for learning, file based'],
+        ['postgres', 'production'],
+        ['mysql', 'production'],
+        ['mariadb', 'production'],
+      ],
+      'sqlite',
+    );
+    if (dialect !== 'sqlite' && dbUrl === undefined) dbUrl = await ask('Database URL', '');
+    port = options.port ?? (await ask('HTTP port', '3000'));
+    pm = options.pm ?? (await askChoice('Package manager', [['npm', 'recommended'], ['pnpm'], ['yarn', 'experimental'], ['bun', 'experimental']], 'npm'));
+    authMode = rbac ? 'session' : 'allow-all';
+    profile = deriveProfile(http, authMode, views);
+  } else {
+    dialect = dialect ?? 'sqlite';
   }
+
+  if (!DIALECTS.includes(dialect)) fail(`unknown dialect: ${dialect}`);
+  if (!VIEW_ENGINES.includes(views)) fail(`unknown views engine: ${views}`);
+  if (!AUTH_MODES.includes(authMode)) fail(`unknown auth mode: ${authMode}`);
+  if (dialect !== 'sqlite' && dbUrl === undefined) fail('--db-url is required for non-sqlite dialects');
   if (!profiles.includes(profile)) fail(`unknown profile: ${profile} (have: ${profiles.join(', ')})`);
 
   execFileSync(
@@ -178,7 +266,11 @@ Options:
       port,
       '--pm',
       pm,
-      ...(options.views === undefined ? [] : ['--views', options.views]),
+      '--auth',
+      authMode,
+      '--views',
+      views,
+      ...(dbUrl === undefined ? [] : ['--db-url', dbUrl]),
       '--reinit-git',
     ],
     { cwd: target, stdio: 'inherit' },
@@ -190,12 +282,15 @@ Options:
   }
 
   console.log(`\nCreated ${name} in ${target}`);
+  console.log(`Stack: ${profile.replace(/-/g, ' ')}, auth ${authMode}, views ${views}, dialect ${dialect}`);
   console.log('Next steps:');
   console.log(`  cd ${path.relative(process.cwd(), target) || '.'}`);
   if (!options.install) console.log(`  ${pm} install`);
   console.log(`  ${pm} run db:migrate`);
   console.log(`  ${pm} run dev`);
   console.log(`  ${pm} run ci`);
+  console.log('\nDocs: README.md, docs/plan.md, docs/architecture/ and docs/adr/.');
+  console.log('Start editing: src/features/ (routes, services, repositories).');
 }
 
 main().catch((error) => {

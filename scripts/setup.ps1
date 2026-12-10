@@ -39,7 +39,9 @@ if (-not $Dialect) { $Dialect = Ask 'Database dialect (sqlite, postgres, mysql, 
 if (-not $Port) { $Port = Ask 'HTTP port' '3000' }
 if (-not $Pm) { $Pm = Ask 'Package manager (npm, pnpm, yarn, bun)' 'npm' }
 if ($Dialect -ne 'sqlite' -and -not $DbUrl) { $DbUrl = Ask 'Database URL' '' }
-if (-not $Views) { $Views = Ask 'Views engine (none, ejs, eta, twig, dot, jsx)' 'none' }
+if (-not $Views) { $Views = Ask 'HTML pages with a view engine? (none, ejs, eta, twig, dot, jsx; ejs recommended)' 'none' }
+$Rbac = Ask 'Login, roles and permissions (RBAC)? (y/N)' 'n'
+if ($Rbac -match '^(y|Y|yes|ja)$') { $Auth = 'session' } else { $Auth = 'allow-all' }
 
 $arguments = @(
   (Join-Path $root 'scripts/mount.mjs'),
@@ -48,6 +50,7 @@ $arguments = @(
 )
 if ($DbUrl) { $arguments += @('--db-url', $DbUrl) }
 if ($Views -and $Views -ne 'none') { $arguments += @('--views', $Views) }
+if ($Auth) { $arguments += @('--auth', $Auth) }
 if ($ReinitGit) { $arguments += '--reinit-git' }
 
 & node $arguments

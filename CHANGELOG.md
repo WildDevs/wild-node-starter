@@ -8,6 +8,10 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Scaffolder renamed to `wild-node-starter` (bin `wild-node-starter`, optional
+  `create` subcommand) and turned into a beginner wizard: HTTP framework,
+  RBAC yes/no, HTML views yes/no plus engine with recommendations, dialect,
+  port and package manager; it derives the profile and mount flags.
 - Shared database conformance suite (`tests/conformance/database.ts`) covering
   connect/ping, idempotent migrations, idempotent seeders and transaction
   commit/rollback; the Sequelize adapter runs it in CI, future adapters must

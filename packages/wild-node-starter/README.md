@@ -1,4 +1,4 @@
-# create-wild-node
+# wild-node-starter
 
 Scaffolds a project from [Wild Node Starter](https://github.com/WildDevs/wild-node-starter):
 TypeScript 6, Fastify 5, Sequelize 6, ports and adapters, optional cookie
@@ -7,9 +7,9 @@ sessions with RBAC.
 ## Usage
 
 ```bash
-npx create-wild-node my-app
+npx wild-node-starter my-app
 # or fully non-interactive
-npx create-wild-node --name "My App" --slug my-app --profile fastify-sequelize
+npx wild-node-starter --name "My App" --slug my-app --profile fastify-sequelize
 ```
 
 The CLI clones the template (or uses `--source <dir>` for a local checkout),
@@ -22,7 +22,7 @@ Options: `--name`, `--slug`, `--profile`, `--dialect`, `--port`, `--pm`,
 ## Local testing
 
 ```bash
-node packages/create-wild-node/index.mjs \
+node packages/wild-node-starter/index.mjs \
   --name "CLI Test" --slug cli-test --profile fastify-sequelize \
   --source . --target /tmp/cli-test --no-install
 ```

@@ -41,7 +41,7 @@ jobs:
 
       - name: cli smoke
         run: |
-          node packages/create-wild-node/index.mjs --name "CI App" --slug ci-app \
+          node packages/wild-node-starter/index.mjs --name "CI App" --slug ci-app \
             --profile fastify-sequelize --source . --target /tmp/cli-smoke --no-install
           test -f /tmp/cli-smoke/.env
           test -f /tmp/cli-smoke/package.json
@@ -59,7 +59,7 @@ jobs:
           set -e
           for engine in ejs eta twig dot jsx; do
             rm -rf "/tmp/views-$engine"
-            node packages/create-wild-node/index.mjs --name "Views $engine" \
+            node packages/wild-node-starter/index.mjs --name "Views $engine" \
               --slug "views-$engine" --profile fastify-sequelize --views "$engine" \
               --source . --target "/tmp/views-$engine" --no-install
             (cd "/tmp/views-$engine" && npm install --no-audit --no-fund && npm run views:check)
@@ -76,7 +76,7 @@ jobs:
       - run: |
           set -e
           rm -rf /tmp/express-profile
-          node packages/create-wild-node/index.mjs --name "Express Profile" \
+          node packages/wild-node-starter/index.mjs --name "Express Profile" \
             --slug express-profile --profile express-sequelize --views ejs \
             --source . --target /tmp/express-profile --no-install
           cd /tmp/express-profile
