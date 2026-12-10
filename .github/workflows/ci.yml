@@ -39,6 +39,13 @@ jobs:
             echo "no .agent-kit.json, skipping"
           fi
 
+      - name: cli smoke
+        run: |
+          node packages/create-wild-node/index.mjs --name "CI App" --slug ci-app \
+            --profile fastify-sequelize --source . --target /tmp/cli-smoke --no-install
+          test -f /tmp/cli-smoke/.env
+          test -f /tmp/cli-smoke/package.json
+
   postgres:
     name: dialect postgres
     runs-on: ubuntu-latest

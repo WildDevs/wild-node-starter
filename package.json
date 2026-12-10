@@ -1,6 +1,6 @@
 {
   "name": "wild-node-starter",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Enterprise-grade Node.js starter: TypeScript, Fastify, Sequelize, ports and adapters.",
   "repository": {
     "type": "git",

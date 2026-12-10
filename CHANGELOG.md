@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- `create-wild-node` CLI under `packages/create-wild-node`: clones (or copies
+  from `--source`), scaffolds, rebrands, initializes git and installs
+  dependencies; interactive prompts on a TTY, flags otherwise. Unpublished;
+  CI smoke-tests the non-interactive path.
+
 ## [1.1.1] - 2026-12-10
 
 ### Fixed

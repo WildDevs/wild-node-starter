@@ -24,6 +24,12 @@ npm run db:migrate
 npm run dev
 ```
 
+Or with the scaffolder (preview, not yet on npm):
+
+```bash
+node packages/create-wild-node/index.mjs my-app
+```
+
 Without flags, `./scripts/setup.sh` asks for the values. Windows: the same
 wizard exists as `scripts/setup.ps1`; both call `scripts/mount.mjs`.
 

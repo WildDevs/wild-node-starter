@@ -1,0 +1,33 @@
+# create-wild-node
+
+Scaffolds a project from [Wild Node Starter](https://github.com/WildDevs/wild-node-starter):
+TypeScript 6, Fastify 5, Sequelize 6, ports and adapters, optional cookie
+sessions with RBAC.
+
+## Usage
+
+```bash
+npx create-wild-node my-app
+# or fully non-interactive
+npx create-wild-node --name "My App" --slug my-app --profile fastify-sequelize
+```
+
+The CLI clones the template (or uses `--source <dir>` for a local checkout),
+copies the project, rebrands it with `scripts/mount.mjs`, initializes a fresh
+git history and installs dependencies.
+
+Options: `--name`, `--slug`, `--profile`, `--dialect`, `--port`, `--pm`,
+`--source`, `--target`, `--no-install`, `--help`.
+
+## Local testing
+
+```bash
+node packages/create-wild-node/index.mjs \
+  --name "CLI Test" --slug cli-test --profile fastify-sequelize \
+  --source . --target /tmp/cli-test --no-install
+```
+
+## Publishing
+
+The package is not published yet. Maintainers: bump the version here, run the
+repository gate, then `npm publish --access public` from this directory.

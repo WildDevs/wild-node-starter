@@ -336,7 +336,9 @@ README-Matrix. Kein Adapter wird versprochen, bevor seine Konformität läuft.
 Abweichungen: Das Setup fragt RBAC nicht separat ab, sondern über das Profil
 (auth-Feld). Die volle Dialektmatrix läuft nur auf GitHub; GitLab- und
 Gitea-Pipelines bleiben Best-Effort (keine Instanzen verfügbar).
-`create-wild-node` und weitere Adapter bleiben v1.x / eigenen PRs vorbehalten.
+`create-wild-node` ist unter `packages/` implementiert und CI-getestet, aber
+noch nicht auf npm veröffentlicht; weitere Adapter bleiben eigenen PRs
+vorbehalten.
 
 ## Entscheidungen (final)
 

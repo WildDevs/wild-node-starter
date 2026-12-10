@@ -1,0 +1,24 @@
+{
+  "name": "create-wild-node",
+  "version": "0.1.0",
+  "description": "Scaffold a project from the Wild Node Starter template (TypeScript, Fastify, Sequelize, RBAC).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "create-wild-node": "./index.mjs"
+  },
+  "files": ["index.mjs", "README.md"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WildDevs/wild-node-starter.git",
+    "directory": "packages/create-wild-node"
+  },
+  "homepage": "https://github.com/WildDevs/wild-node-starter#readme",
+  "bugs": {
+    "url": "https://github.com/WildDevs/wild-node-starter/issues"
+  },
+  "keywords": ["nodejs", "typescript", "fastify", "sequelize", "scaffold", "starter"]
+}
