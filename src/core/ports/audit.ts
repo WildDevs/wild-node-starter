@@ -33,6 +33,7 @@ export interface AuditListFilters {
   readonly targetType?: string | undefined;
   readonly targetId?: string | undefined;
   readonly outcome?: AuditOutcome | undefined;
+  readonly ip?: string | undefined;
   readonly from?: Date | undefined;
   readonly to?: Date | undefined;
   readonly limit: number;

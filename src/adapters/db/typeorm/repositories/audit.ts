@@ -43,6 +43,7 @@ export class TypeOrmAuditRepository implements AuditRepository {
     if (filters.action !== undefined) where.action = filters.action;
     if (filters.targetType !== undefined) where.targetType = filters.targetType;
     if (filters.targetId !== undefined) where.targetId = filters.targetId;
+    if (filters.ip !== undefined) where.ip = filters.ip;
     if (filters.outcome !== undefined) where.outcome = filters.outcome;
     if (filters.from !== undefined && filters.to !== undefined) {
       where.occurredAt = Between(filters.from.toISOString(), filters.to.toISOString());

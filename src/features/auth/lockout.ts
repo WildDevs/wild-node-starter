@@ -19,6 +19,7 @@ export const DEFAULT_LOGIN_LOCKOUT: LoginLockoutOptions = {
 export async function isLockedOut(
   audit: Pick<AuditService, 'query'>,
   email: string,
+  ip: string,
   options: LoginLockoutOptions = DEFAULT_LOGIN_LOCKOUT,
   now: Date = new Date(),
 ): Promise<boolean> {
@@ -28,6 +29,7 @@ export async function isLockedOut(
     outcome: 'success',
     targetType: 'email',
     targetId: email,
+    ip,
     from: since,
     limit: 1,
     offset: 0,
@@ -38,6 +40,7 @@ export async function isLockedOut(
     outcome: 'failure',
     targetType: 'email',
     targetId: email,
+    ip,
     from,
     limit: 1,
     offset: 0,

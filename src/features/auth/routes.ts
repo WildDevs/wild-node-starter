@@ -71,7 +71,12 @@ export function authRoutes(deps: {
       rateLimit: deps.loginRateLimit,
       handler: async (request) => {
         let result;
-        if (deps.audit !== undefined && (await isLockedOut(deps.audit, request.body.email))) {
+        const meta = requestAuditMeta(request);
+        if (
+          deps.audit !== undefined &&
+          typeof meta.ip === 'string' &&
+          (await isLockedOut(deps.audit, request.body.email, meta.ip))
+        ) {
           throw new AppError('RATE_LIMITED', {
             detail: 'Too many failed sign-in attempts; try again later.',
           });

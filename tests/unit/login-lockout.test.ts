@@ -43,7 +43,7 @@ describe('login lockout', () => {
       event('failure', minutesAgo(2)),
       event('failure', minutesAgo(1)),
     ]);
-    expect(await isLockedOut(audit, 'ada@example.com', undefined, now)).toBe(true);
+    expect(await isLockedOut(audit, 'ada@example.com', '198.51.100.7', undefined, now)).toBe(true);
   });
 
   it('counts only failures after the last successful login', async () => {
@@ -54,7 +54,7 @@ describe('login lockout', () => {
       event('failure', minutesAgo(3)),
       event('failure', minutesAgo(2)),
     ]);
-    expect(await isLockedOut(audit, 'ada@example.com', undefined, now)).toBe(false);
+    expect(await isLockedOut(audit, 'ada@example.com', '198.51.100.7', undefined, now)).toBe(false);
   });
 
   it('ignores failures outside the lockout window', async () => {
@@ -65,6 +65,6 @@ describe('login lockout', () => {
       event('failure', minutesAgo(17)),
       event('failure', minutesAgo(16)),
     ]);
-    expect(await isLockedOut(audit, 'ada@example.com', undefined, now)).toBe(false);
+    expect(await isLockedOut(audit, 'ada@example.com', '198.51.100.7', undefined, now)).toBe(false);
   });
 });

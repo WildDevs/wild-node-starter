@@ -66,6 +66,10 @@ export class KyselyAuditRepository implements AuditRepository {
       rowsQuery = rowsQuery.where('outcome', '=', filters.outcome);
       countQuery = countQuery.where('outcome', '=', filters.outcome);
     }
+    if (filters.ip !== undefined) {
+      rowsQuery = rowsQuery.where('ip', '=', filters.ip);
+      countQuery = countQuery.where('ip', '=', filters.ip);
+    }
     if (filters.from !== undefined) {
       const from = filters.from.toISOString();
       rowsQuery = rowsQuery.where('occurred_at', '>=', from);

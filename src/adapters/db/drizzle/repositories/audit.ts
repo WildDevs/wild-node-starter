@@ -37,6 +37,7 @@ export class DrizzleAuditRepository implements AuditRepository {
     if (filters.action !== undefined) conditions.push(sql`action = ${filters.action}`);
     if (filters.targetType !== undefined) conditions.push(sql`target_type = ${filters.targetType}`);
     if (filters.targetId !== undefined) conditions.push(sql`target_id = ${filters.targetId}`);
+    if (filters.ip !== undefined) conditions.push(sql`ip = ${filters.ip}`);
     if (filters.outcome !== undefined) conditions.push(sql`outcome = ${filters.outcome}`);
     if (filters.from !== undefined) {
       conditions.push(sql`occurred_at >= ${filters.from.toISOString()}`);
