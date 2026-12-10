@@ -9,7 +9,6 @@ import { spawnSync } from 'node:child_process';
  */
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-const yarn = process.platform === 'win32' ? 'yarn.cmd' : 'yarn';
 
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: 'inherit' });
