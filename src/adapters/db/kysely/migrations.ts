@@ -45,7 +45,9 @@ function typesFor(dialect: DatabaseDialect): Types {
   if (dialect === 'sqlite') {
     return { id: 'text', timestamp: 'text', sessionTimestamps: 'text' };
   }
-  return { id: 'char(36)', timestamp: 'datetime', sessionTimestamps: 'datetime' };
+  // MySQL/MariaDB DATETIME rejects ISO-8601 with T/Z; the adapter stores
+  // ISO-8601 UTC strings in varchar so values stay identical across dialects.
+  return { id: 'char(36)', timestamp: 'varchar(32)', sessionTimestamps: 'varchar(32)' };
 }
 
 function usersTable(dialect: DatabaseDialect): Migration {
