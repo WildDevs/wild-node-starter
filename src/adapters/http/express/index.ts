@@ -2,12 +2,15 @@ import { createServer, type Server } from 'node:http';
 
 import AjvModule from 'ajv';
 import addFormatsModule from 'ajv-formats';
+import cors from 'cors';
 import express, {
   type Express,
   type NextFunction,
   type Request,
   type Response,
 } from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
 import { uuidv7 } from 'uuidv7';
 
 import {
@@ -15,6 +18,11 @@ import {
   toProblemDetails,
   toProblemFromUnknown,
 } from '../../../core/errors.js';
+import {
+  PERMISSIONS_POLICY,
+  contentSecurityPolicy,
+  crossOriginRejected,
+} from '../../../core/security.js';
 import type {
   HttpMethod,
   HttpRequest,
@@ -89,15 +97,76 @@ function isJsonParseError(error: unknown): boolean {
 }
 
 export function createExpressServer(options: HttpServerOptions): HttpServer {
+  const security = options.security;
   const app: Express = express();
+  const requestIdOf = (response: Response): string => String(response.locals['requestId'] ?? '');
+  const rateLimitHandler = (request: Request, response: Response): void => {
+    const problem = toProblemDetails(AppError.rateLimited(), {
+      instance: request.path,
+      requestId: requestIdOf(response),
+    });
+    response.status(429).type('application/problem+json').json(problem);
+  };
+
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '1mb' }));
+  app.set('trust proxy', security.trustProxy);
+  const helmetOptions: Parameters<typeof helmet>[0] = {
+    contentSecurityPolicy:
+      security.cspMode === 'off'
+        ? false
+        : {
+            directives: contentSecurityPolicy(security.production),
+            reportOnly: security.cspMode === 'report-only',
+          },
+    hsts: security.production
+      ? { maxAge: 15552000, includeSubDomains: true, preload: false }
+      : false,
+    xFrameOptions: { action: 'deny' },
+    referrerPolicy: { policy: 'no-referrer' },
+  };
+  app.use(helmet(helmetOptions));
+  app.use((_request, response, next) => {
+    response.setHeader('permissions-policy', PERMISSIONS_POLICY);
+    next();
+  });
+  if (security.corsOrigins.length > 0) {
+    app.use(
+      cors({
+        origin: [...security.corsOrigins],
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['content-type', 'authorization'],
+        maxAge: 600,
+      }),
+    );
+  }
   app.use((_request, response, next) => {
     const requestId = uuidv7();
     response.locals['requestId'] = requestId;
     response.setHeader('x-request-id', requestId);
     next();
   });
+  app.use((request, response, next) => {
+    if (!crossOriginRejected(request.method, request.headers, security.corsOrigins)) {
+      next();
+      return;
+    }
+    const problem = toProblemDetails(AppError.forbidden('cross-origin request rejected.'), {
+      instance: request.path,
+      requestId: requestIdOf(response),
+    });
+    response.status(403).type('application/problem+json').json(problem);
+  });
+  app.use(
+    rateLimit({
+      windowMs: security.rateLimit.windowMs,
+      limit: security.rateLimit.max,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: rateLimitHandler,
+    }),
+  );
+  app.use(express.json({ limit: '1mb' }));
 
   const ajv = new AjvClass({ coerceTypes: true, strict: false });
   addFormats(ajv);
@@ -110,8 +179,20 @@ export function createExpressServer(options: HttpServerOptions): HttpServer {
       validateParams: compileValidator(ajv, route.schema?.params),
     };
     const method = route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
+    const limiters =
+      route.rateLimit === undefined
+        ? []
+        : [
+            rateLimit({
+              windowMs: route.rateLimit.windowMs,
+              limit: route.rateLimit.max,
+              standardHeaders: 'draft-8',
+              legacyHeaders: false,
+              handler: rateLimitHandler,
+            }),
+          ];
 
-    app[method](route.path, async (request: Request, response: Response, next: NextFunction) => {
+    app[method](route.path, ...limiters, async (request: Request, response: Response, next: NextFunction) => {
       try {
         if (compiled.validateBody !== undefined && !compiled.validateBody(request.body)) {
           throw AppError.validation(`body: ${formatErrors(compiled.validateBody)}`);
@@ -147,18 +228,19 @@ export function createExpressServer(options: HttpServerOptions): HttpServer {
     });
   }
 
-  const requestIdOf = (response: Response): string => String(response.locals['requestId'] ?? '');
+  const requestIdFromResponse = (response: Response): string =>
+    String(response.locals['requestId'] ?? '');
 
   app.use((request: Request, response: Response) => {
     const problem = toProblemDetails(AppError.notFound(), {
       instance: request.path,
-      requestId: requestIdOf(response),
+      requestId: requestIdFromResponse(response),
     });
     response.status(problem.status).type('application/problem+json').json(problem);
   });
 
   app.use((error: unknown, request: Request, response: Response, _next: NextFunction) => {
-    const requestId = requestIdOf(response);
+    const requestId = requestIdFromResponse(response);
     const normalized = isJsonParseError(error) ? AppError.validation('Invalid JSON body.') : error;
     const { problem } = toProblemFromUnknown(normalized, { instance: request.path, requestId });
     if (problem.status >= 500) {
@@ -172,9 +254,16 @@ export function createExpressServer(options: HttpServerOptions): HttpServer {
   let internalBaseUrl: string | undefined;
   let address = '';
 
+  function createNodeServer(): Server {
+    const server = createServer(app);
+    server.requestTimeout = security.requestTimeoutMs;
+    server.headersTimeout = security.requestTimeoutMs + 5000;
+    return server;
+  }
+
   async function ensureInternalServer(): Promise<string> {
     if (internalBaseUrl !== undefined) return internalBaseUrl;
-    const server = createServer(app);
+    const server = createNodeServer();
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(0, '127.0.0.1', () => resolve());
@@ -193,7 +282,7 @@ export function createExpressServer(options: HttpServerOptions): HttpServer {
       return address;
     },
     async start() {
-      const server = createServer(app);
+      const server = createNodeServer();
       await new Promise<void>((resolve, reject) => {
         server.once('error', reject);
         server.listen(options.port, options.host, () => resolve());

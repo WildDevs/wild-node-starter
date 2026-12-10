@@ -4,6 +4,7 @@ import {
   type Principal,
 } from '../../core/auth.js';
 import { parseCookies, serializeCookie, sessionCookieName } from '../../core/cookies.js';
+import type { RateLimitOptions } from '../../core/security.js';
 import { defineRoute, type RouteDefinition } from '../../core/ports/http.js';
 import { loginBodySchema, type LoginBody, type PrincipalResponse } from './schemas.js';
 import type { AuthService } from './service.js';
@@ -26,6 +27,7 @@ export function authRoutes(deps: {
   readonly auth: AuthPort;
   readonly environment: 'development' | 'test' | 'production';
   readonly sessionTtlHours: number;
+  readonly loginRateLimit: RateLimitOptions;
 }): RouteDefinition[] {
   const cookie = sessionCookieName();
 
@@ -34,6 +36,7 @@ export function authRoutes(deps: {
       method: 'POST',
       path: '/api/v1/auth/login',
       schema: { body: loginBodySchema },
+      rateLimit: deps.loginRateLimit,
       handler: async (request) => {
         const result = await deps.service.login(request.body.email, request.body.password);
         return {

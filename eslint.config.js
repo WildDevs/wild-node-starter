@@ -40,6 +40,13 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ['dist/', 'node_modules/', 'coverage/', 'data/', 'eslint.config.js'],
+    ignores: [
+      'dist/',
+      'node_modules/',
+      'coverage/',
+      'data/',
+      'eslint.config.js',
+      'ecosystem.config.cjs',
+    ],
   },
 );

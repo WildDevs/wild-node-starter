@@ -9,6 +9,7 @@ import { createEjsViewEngine } from '../../src/adapters/view/ejs/index.js';
 import { buildRoutes } from '../../src/compose.js';
 import { createAllowAllAuth } from '../../src/core/auth.js';
 import { loadConfig } from '../../src/core/config/env.js';
+import { securityOptions } from '../../src/core/security.js';
 import { createLogger } from '../../src/core/logger.js';
 
 /**
@@ -44,6 +45,7 @@ async function buildExpressApp() {
     routes,
     logger,
     environment: 'test',
+    security: securityOptions(config),
   });
 
   return { db, server };

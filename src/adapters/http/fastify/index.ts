@@ -1,7 +1,15 @@
 import Fastify, { type FastifyError, type FastifySchema } from 'fastify';
+import cors from '@fastify/cors';
+import helmet, { type FastifyHelmetOptions } from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import { uuidv7 } from 'uuidv7';
 
 import { AppError, toProblemDetails, toProblemFromUnknown } from '../../../core/errors.js';
+import {
+  PERMISSIONS_POLICY,
+  contentSecurityPolicy,
+  crossOriginRejected,
+} from '../../../core/security.js';
 import type {
   HttpRequest,
   HttpServer,
@@ -41,18 +49,74 @@ function toHttpRequest(request: RawRequest, route: RouteDefinition): HttpRequest
 }
 
 export function createHttpServer(options: HttpServerOptions): HttpServer {
+  const security = options.security;
   const app = Fastify({
     loggerInstance: options.logger,
     genReqId: () => uuidv7(),
     bodyLimit: 1024 * 1024,
+    trustProxy: typeof security.trustProxy === 'number' ? security.trustProxy > 0 : security.trustProxy,
+    requestTimeout: security.requestTimeoutMs,
+    connectionTimeout: security.requestTimeoutMs,
   });
 
-  for (const route of options.routes) {
-    const schema = route.schema as FastifySchema | undefined;
-    app.route({
+  const helmetOptions: FastifyHelmetOptions = {
+    contentSecurityPolicy:
+      security.cspMode === 'off'
+        ? false
+        : {
+            directives: contentSecurityPolicy(security.production),
+            reportOnly: security.cspMode === 'report-only',
+          },
+    hsts: security.production
+      ? { maxAge: 15552000, includeSubDomains: true, preload: false }
+      : false,
+    xFrameOptions: { action: 'deny' },
+    referrerPolicy: { policy: 'no-referrer' },
+  };
+  void app.register(helmet, helmetOptions);
+
+  if (security.corsOrigins.length > 0) {
+    void app.register(cors, {
+      origin: [...security.corsOrigins],
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['content-type', 'authorization'],
+      maxAge: 600,
+    });
+  }
+
+  app.addHook('onSend', async (_request, reply, payload) => {
+    void reply.header('permissions-policy', PERMISSIONS_POLICY);
+    if (reply.statusCode === 429) void reply.type('application/problem+json');
+    return payload;
+  });
+
+  app.addHook('onRequest', async (request, reply) => {
+    if (!crossOriginRejected(request.method, request.headers, security.corsOrigins)) return;
+    const problem = toProblemDetails(AppError.forbidden('cross-origin request rejected.'), {
+      instance: request.url,
+      requestId: String(request.id),
+    });
+    await reply.code(403).type('application/problem+json').send(problem);
+    return reply;
+  });
+
+  void app.register(async (instance) => {
+    await instance.register(rateLimit, {
+      global: true,
+      max: security.rateLimit.max,
+      timeWindow: security.rateLimit.windowMs,
+    });
+
+    for (const route of options.routes) {
+      const schema = route.schema as FastifySchema | undefined;
+      instance.route({
       method: route.method,
       url: route.path,
       ...(schema === undefined ? {} : { schema }),
+      ...(route.rateLimit === undefined
+        ? {}
+        : { config: { rateLimit: { max: route.rateLimit.max, timeWindow: route.rateLimit.windowMs } } }),
       handler: async (request, reply) => {
         const httpRequest = toHttpRequest({
           method: request.method,
@@ -75,10 +139,19 @@ export function createHttpServer(options: HttpServerOptions): HttpServer {
         return result.body === undefined ? undefined : result.body;
       },
     });
-  }
+    }
+  });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const requestId = String(request.id);
+    if (error.statusCode === 429) {
+      const limited = AppError.rateLimited();
+      void reply
+        .code(limited.status)
+        .type('application/problem+json')
+        .send(toProblemDetails(limited, { instance: request.url, requestId }));
+      return;
+    }
     if (error.validation !== undefined) {
       const validation = AppError.validation(error.message);
       void reply

@@ -6,6 +6,7 @@ import type { Logger } from './core/logger.js';
 import { healthRoutes } from './core/health.js';
 import type { DatabasePort } from './core/ports/db.js';
 import type { HttpServer, RouteDefinition } from './core/ports/http.js';
+import { securityOptions } from './core/security.js';
 import { authRoutes } from './features/auth/routes.js';
 import type { AuthService } from './features/auth/service.js';
 import { pagesRoutes } from './features/pages/routes.js';
@@ -57,6 +58,7 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
           auth: dependencies.auth,
           environment: dependencies.config.environment,
           sessionTtlHours: dependencies.config.sessionTtlHours,
+          loginRateLimit: securityOptions(dependencies.config).loginRateLimit,
         })),
   ];
 }
@@ -70,6 +72,7 @@ export function createApp(dependencies: AppDependencies): App {
     routes,
     logger: dependencies.logger,
     environment: dependencies.config.environment,
+    security: securityOptions(dependencies.config),
   });
 
   return { server };

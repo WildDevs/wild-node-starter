@@ -22,6 +22,16 @@ export type LogLevel = (typeof logLevels)[number];
 export const authModes = ['allow-all', 'session'] as const;
 export type AuthMode = (typeof authModes)[number];
 
+export const cspModes = ['off', 'report-only', 'enforce'] as const;
+export type CspMode = (typeof cspModes)[number];
+
+function parseTrustProxy(value: string): boolean | number | string {
+  if (value === '' || value === 'false') return false;
+  if (value === 'true') return true;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -35,6 +45,13 @@ const envSchema = z
     DATABASE_URL: z.string().min(1).optional(),
     SQLITE_PATH: z.string().min(1).default('./data/app.sqlite'),
     CORS_ORIGINS: z.string().default(''),
+    TRUST_PROXY: z.string().default('false'),
+    REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+    RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100000).default(600),
+    RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
+    LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(10),
+    LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(86400000).default(900000),
+    CSP_MODE: z.enum(cspModes).default('report-only'),
   })
   .superRefine((env, ctx) => {
     if (env.DATABASE_DIALECT !== 'sqlite' && !env.DATABASE_URL) {
@@ -62,6 +79,13 @@ export interface AppConfig {
   readonly viewsDir: string;
   readonly database: DatabaseConfig;
   readonly corsOrigins: readonly string[];
+  readonly trustProxy: boolean | number | string;
+  readonly requestTimeoutMs: number;
+  readonly rateLimitMax: number;
+  readonly rateLimitWindowMs: number;
+  readonly loginRateLimitMax: number;
+  readonly loginRateLimitWindowMs: number;
+  readonly cspMode: CspMode;
 }
 
 export class ConfigError extends Error {
@@ -107,5 +131,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         .map((origin) => origin.trim())
         .filter((origin) => origin.length > 0),
     ),
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    requestTimeoutMs: env.REQUEST_TIMEOUT_MS,
+    rateLimitMax: env.RATE_LIMIT_MAX,
+    rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
+    loginRateLimitMax: env.LOGIN_RATE_LIMIT_MAX,
+    loginRateLimitWindowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
+    cspMode: env.CSP_MODE,
   });
 }

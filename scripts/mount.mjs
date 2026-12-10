@@ -54,15 +54,29 @@ const ALL_DB_DEPENDENCIES = {
   devDependencies: ['@types/better-sqlite3'],
 };
 const HTTP_DEPENDENCIES = {
-  fastify: { dependencies: ['fastify'], devDependencies: [] },
+  fastify: {
+    dependencies: ['fastify', '@fastify/helmet', '@fastify/cors', '@fastify/rate-limit'],
+    devDependencies: [],
+  },
   express: {
-    dependencies: ['express', 'ajv', 'ajv-formats'],
-    devDependencies: ['@types/express'],
+    dependencies: ['express', 'ajv', 'ajv-formats', 'helmet', 'cors', 'express-rate-limit'],
+    devDependencies: ['@types/express', '@types/cors'],
   },
 };
 const ALL_HTTP_DEPENDENCIES = {
-  dependencies: ['fastify', 'express', 'ajv', 'ajv-formats'],
-  devDependencies: ['@types/express'],
+  dependencies: [
+    'fastify',
+    '@fastify/helmet',
+    '@fastify/cors',
+    '@fastify/rate-limit',
+    'express',
+    'ajv',
+    'ajv-formats',
+    'helmet',
+    'cors',
+    'express-rate-limit',
+  ],
+  devDependencies: ['@types/express', '@types/cors'],
 };
 const VIEW_DEPENDENCIES = {
   ejs: { dependencies: ['ejs'], devDependencies: ['@types/ejs'] },
@@ -259,6 +273,7 @@ async function pruneViewLayer(views) {
   await rm(path.join(ROOT, 'tests/integration/pages.test.ts'), { force: true });
   if (views !== 'ejs') {
     await rm(path.join(ROOT, 'tests/integration/express-http.test.ts'), { force: true });
+    await rm(path.join(ROOT, 'tests/integration/express-security.test.ts'), { force: true });
   }
 
   return removed;
@@ -392,6 +407,7 @@ async function applyHttpLayer(http) {
 
   if (http !== 'express') {
     await rm(path.join(ROOT, 'tests/integration/express-http.test.ts'), { force: true });
+    await rm(path.join(ROOT, 'tests/integration/express-security.test.ts'), { force: true });
   }
 
   const file = path.join(ROOT, 'package.json');

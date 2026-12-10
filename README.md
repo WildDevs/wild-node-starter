@@ -65,6 +65,34 @@ SQLite, Postgres, MySQL and MariaDB; Prisma covers SQLite, Postgres, MySQL and
 MariaDB (through the mysql provider). All adapters pass the shared conformance
 suite.
 
+## Security
+
+The hardened baseline is documented in `docs/architecture/security.md` and
+shared by both HTTP adapters:
+
+- helmet headers (CSP configurable via `CSP_MODE=report-only|enforce|off`,
+  HSTS in production, frame denial, nosniff, no-referrer, Permissions-Policy)
+- CORS allowlist via `CORS_ORIGINS` (empty disables CORS)
+- cross-origin guard on POST/PUT/PATCH/DELETE (`Origin`/`Referer` must match
+  the host or an allowlisted origin)
+- global rate limit plus a tighter login limit (429 as problem+json)
+- configurable `TRUST_PROXY` and `REQUEST_TIMEOUT_MS`
+- HttpOnly/SameSite=Lax session cookies, SHA-256 token hashes, argon2id
+
+### Deployment with PM2
+
+```bash
+npm run build
+pm2 start ecosystem.config.cjs --env production
+# or: npm run pm2:start / npm run pm2:reload / npm run pm2:stop
+```
+
+`ecosystem.config.cjs` runs `dist/server.js` in cluster mode (instances from
+`WEB_CONCURRENCY`, default 1), restarts on failure, caps memory at 512 MB and
+gives the graceful shutdown 10 seconds. Set `PORT`, database variables and
+`TRUST_PROXY` in the environment before starting. Docker Compose remains the
+alternative.
+
 ## Authentication
 
 `AUTH_MODE=allow-all` (default) keeps API-only projects unauthenticated and

@@ -25,6 +25,7 @@ export interface TestApp {
 export interface TestAppOptions {
   readonly authMode?: 'allow-all' | 'session';
   readonly view?: ActiveView;
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -42,6 +43,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     DATABASE_DIALECT: 'sqlite',
     SQLITE_PATH: ':memory:',
     CORS_ORIGINS: '',
+    ...options.env,
   });
 
   const logger = createLogger({ level: 'silent', environment: 'test' });

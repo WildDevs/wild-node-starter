@@ -5,8 +5,9 @@
  */
 
 import type { Logger } from '../logger.js';
+import type { SecurityOptions } from '../security.js';
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
 
 export interface HttpRequest<Body = unknown> {
   readonly method: HttpMethod;
@@ -43,6 +44,11 @@ export interface RouteDefinition {
   readonly method: HttpMethod;
   readonly path: string;
   readonly schema?: RouteSchema;
+  /**
+   * Optional tighter rate limit for sensitive routes (for example login).
+   * The adapter falls back to the global limit when omitted.
+   */
+  readonly rateLimit?: { readonly max: number; readonly windowMs: number };
   readonly handler: RouteHandler;
 }
 
@@ -54,6 +60,7 @@ export function defineRoute<Body = unknown>(options: {
   readonly method: HttpMethod;
   readonly path: string;
   readonly schema?: RouteSchema;
+  readonly rateLimit?: { readonly max: number; readonly windowMs: number };
   readonly handler: (request: HttpRequest<Body>) => HttpResponse | Promise<HttpResponse>;
 }): RouteDefinition {
   return options as unknown as RouteDefinition;
@@ -87,4 +94,5 @@ export interface HttpServerOptions {
   readonly routes: readonly RouteDefinition[];
   readonly logger: Logger;
   readonly environment: 'development' | 'test' | 'production';
+  readonly security: SecurityOptions;
 }
