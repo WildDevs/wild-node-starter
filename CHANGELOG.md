@@ -8,6 +8,12 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Drizzle adapter foundation: shared schema DDL module (`src/adapters/db/ddl.ts`,
+  used by Drizzle now and the remaining adapters next), a DrizzleDatabase
+  DatabasePort on drizzle-orm 0.45 with better-sqlite3, node-postgres and
+  mysql2 executors, own migration/seeder bookkeeping, RBAC baseline seeding,
+  and the shared conformance suite passing on SQLite. Repositories, seam
+  variant, profile and dialect jobs follow.
 - Kysely dialect coverage: the dialect conformance test now runs through the
   database seam, so it validates either adapter; CI gained "dialect postgres
   (kysely)" and "dialect mysql (kysely)" jobs that scaffold the profile and
