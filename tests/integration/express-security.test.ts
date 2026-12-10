@@ -59,9 +59,10 @@ describe('security baseline (express adapter)', () => {
       expect(response.headers['x-frame-options']).toBe('DENY');
       expect(response.headers['referrer-policy']).toBe('no-referrer');
       expect(response.headers['permissions-policy']).toContain('camera=()');
-      expect(response.headers['content-security-policy-report-only']).toContain(
-        "default-src 'self'",
-      );
+      expect(response.headers['content-security-policy']).toContain("default-src 'self'");
+      expect(response.headers['content-security-policy']).toContain("script-src 'none'");
+      expect(response.headers['content-security-policy']).not.toContain('unsafe-inline');
+      expect(response.headers['content-security-policy-report-only']).toBeUndefined();
       expect(response.headers['strict-transport-security']).toBeUndefined();
       expect(response.headers['x-powered-by']).toBeUndefined();
     } finally {

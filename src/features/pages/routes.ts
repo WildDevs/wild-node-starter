@@ -1,5 +1,6 @@
 import type { ViewPort } from '../../core/ports/view.js';
 import { defineRoute, type RouteDefinition } from '../../core/ports/http.js';
+import { DEMO_STYLES } from './styles.js';
 
 /**
  * Demo site: HTML pages rendered through the ViewPort. The controller builds
@@ -45,6 +46,18 @@ export function pagesRoutes(dependencies: PagesDependencies): RouteDefinition[] 
   };
 
   return [
+    defineRoute({
+      method: 'GET',
+      path: '/assets/styles.css',
+      handler: () => ({
+        status: 200,
+        headers: {
+          'content-type': 'text/css; charset=utf-8',
+          'cache-control': 'public, max-age=3600',
+        },
+        body: DEMO_STYLES,
+      }),
+    }),
     defineRoute({
       method: 'GET',
       path: '/',

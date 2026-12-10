@@ -14,13 +14,24 @@ function cookieHeader(setCookie: string | string[] | undefined): string {
   return raw.split(';')[0] ?? raw;
 }
 
+function csrfCookieHeader(setCookie: string | string[] | undefined): string {
+  const values = Array.isArray(setCookie) ? setCookie : [setCookie ?? ''];
+  for (const value of values) {
+    if (value.startsWith('csrf=')) return value.split(';')[0] ?? value;
+  }
+  throw new Error('csrf cookie missing');
+}
+
 async function login(app: TestApp, email: string, password: string) {
-  const response = await app.server.inject({
+  const challenge = await app.server.inject({ method: 'GET', url: '/api/v1/auth/csrf' });
+  const token = challenge.json<{ csrfToken: string }>().csrfToken;
+  const cookie = csrfCookieHeader(challenge.headers['set-cookie']);
+  return app.server.inject({
     method: 'POST',
     url: '/api/v1/auth/login',
+    headers: { cookie, 'x-csrf-token': token },
     payload: { email, password },
   });
-  return response;
 }
 
 describe('session auth integration', () => {
@@ -32,7 +43,7 @@ describe('session auth integration', () => {
 
       const loginResponse = await login(app, 'admin@example.com', 'admin-dev-password');
       expect(loginResponse.status).toBe(200);
-      const body = loginResponse.json<{ principal: { roles: string[] } }>();
+      const body = loginResponse.json<{ principal: { roles: string[] }; csrfToken: string }>();
       expect(body.principal.roles).toContain('admin');
 
       const cookie = cookieHeader(loginResponse.headers['set-cookie']);
@@ -48,7 +59,7 @@ describe('session auth integration', () => {
       const created = await app.server.inject({
         method: 'POST',
         url: '/api/v1/users',
-        headers: { cookie },
+        headers: { cookie, 'x-csrf-token': body.csrfToken },
         payload: { email: 'new-user@example.com', name: 'New User' },
       });
       expect(created.status).toBe(201);
@@ -77,6 +88,7 @@ describe('session auth integration', () => {
       const loginResponse = await login(app, 'member@example.com', 'member-password');
       expect(loginResponse.status).toBe(200);
       const cookie = cookieHeader(loginResponse.headers['set-cookie']);
+      const csrfToken = loginResponse.json<{ csrfToken: string }>().csrfToken;
 
       const list = await app.server.inject({
         method: 'GET',
@@ -88,7 +100,7 @@ describe('session auth integration', () => {
       const forbidden = await app.server.inject({
         method: 'POST',
         url: '/api/v1/users',
-        headers: { cookie },
+        headers: { cookie, 'x-csrf-token': csrfToken },
         payload: { email: 'blocked@example.com', name: 'Blocked' },
       });
       expect(forbidden.status).toBe(403);
@@ -96,7 +108,7 @@ describe('session auth integration', () => {
       const logout = await app.server.inject({
         method: 'DELETE',
         url: '/api/v1/auth/session',
-        headers: { cookie },
+        headers: { cookie, 'x-csrf-token': csrfToken },
       });
       expect(logout.status).toBe(204);
 

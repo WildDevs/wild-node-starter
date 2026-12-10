@@ -20,6 +20,7 @@ export interface SecurityOptions {
   readonly loginRateLimit: RateLimitOptions;
   readonly cspMode: CspMode;
   readonly production: boolean;
+  readonly csrf: { readonly required: boolean; readonly secret: string };
 }
 
 export function securityOptions(config: AppConfig): SecurityOptions {
@@ -34,6 +35,10 @@ export function securityOptions(config: AppConfig): SecurityOptions {
     }),
     cspMode: config.cspMode,
     production: config.environment === 'production',
+    csrf: Object.freeze({
+      required: config.authMode === 'session',
+      secret: config.csrfSecret,
+    }),
   });
 }
 
@@ -50,9 +55,10 @@ export function contentSecurityPolicy(production: boolean): Record<string, strin
     'frame-ancestors': ["'none'"],
     'img-src': ["'self'", 'data:'],
     'object-src': ["'none'"],
-    'script-src': ["'self'"],
+    'script-src': ["'none'"],
     'script-src-attr': ["'none'"],
-    'style-src': ["'self'", "'unsafe-inline'"],
+    'style-src': ["'self'"],
+    'style-src-attr': ["'none'"],
   };
   if (production) directives['upgrade-insecure-requests'] = [];
   return directives;

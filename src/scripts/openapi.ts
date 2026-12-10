@@ -35,6 +35,7 @@ const config = loadConfig({
   DATABASE_DIALECT: 'sqlite',
   SQLITE_PATH: './data/app.sqlite',
   CORS_ORIGINS: '',
+  CSRF_SECRET: 'openapi-generation-only-secret-000000000000000000',
 });
 const logger = createLogger({ level: 'silent', environment: 'production' });
 

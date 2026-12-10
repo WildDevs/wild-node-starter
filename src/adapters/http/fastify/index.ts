@@ -10,6 +10,7 @@ import {
   contentSecurityPolicy,
   crossOriginRejected,
 } from '../../../core/security.js';
+import { csrfRejected } from '../../../core/csrf.js';
 import type {
   HttpRequest,
   HttpServer,
@@ -92,11 +93,27 @@ export function createHttpServer(options: HttpServerOptions): HttpServer {
   });
 
   app.addHook('onRequest', async (request, reply) => {
-    if (!crossOriginRejected(request.method, request.headers, security.corsOrigins)) return;
-    const problem = toProblemDetails(AppError.forbidden('cross-origin request rejected.'), {
-      instance: request.url,
-      requestId: String(request.id),
-    });
+    const crossOrigin = crossOriginRejected(
+      request.method,
+      request.headers,
+      security.corsOrigins,
+    );
+    const csrf = csrfRejected(
+      request.method,
+      request.headers,
+      security.csrf.secret,
+      security.csrf.required,
+    );
+    if (!crossOrigin && !csrf) return;
+    const problem = toProblemDetails(
+      AppError.forbidden(
+        csrf ? 'CSRF validation failed.' : 'cross-origin request rejected.',
+      ),
+      {
+        instance: request.url,
+        requestId: String(request.id),
+      },
+    );
     await reply.code(403).type('application/problem+json').send(problem);
     return reply;
   });

@@ -8,12 +8,14 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
-- Security baseline shared by Fastify and Express: helmet headers with a
-  configurable CSP (report-only by default) and production HSTS, CORS
-  allowlist, cross-origin guard for unsafe methods, global and login rate
-  limits rendered as problem+json, configurable trust proxy and request
-  timeouts, Permissions-Policy, strict frame denial. New env keys documented
-  in .env.example; architecture notes in docs/architecture/security.md.
+- Security baseline shared by Fastify and Express: helmet headers with an
+  enforced strict CSP (script-src 'none', no inline styles or scripts) and
+  production HSTS, CORS allowlist, cross-origin guard, signed CSRF challenge
+  before login and session-bound CSRF tokens afterwards, Sec-Fetch-Site
+  rejection, global and login rate limits rendered as problem+json,
+  configurable trust proxy and request timeouts. Demo views now use a served
+  stylesheet so the strict policy works. New env keys documented in
+  .env.example; architecture notes in docs/architecture/security.md.
 - PM2 support: ecosystem.config.cjs (cluster mode, memory cap, graceful
   shutdown window), npm scripts pm2:start/pm2:reload/pm2:stop and a CI smoke
   job that boots the built server under PM2 and checks /healthz.

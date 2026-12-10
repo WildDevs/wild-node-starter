@@ -59,6 +59,7 @@ export function buildRoutes(dependencies: AppDependencies): RouteDefinition[] {
           environment: dependencies.config.environment,
           sessionTtlHours: dependencies.config.sessionTtlHours,
           loginRateLimit: securityOptions(dependencies.config).loginRateLimit,
+          csrfSecret: dependencies.config.csrfSecret,
         })),
   ];
 }

@@ -22,9 +22,26 @@ describe('demo pages', () => {
       const response = await app.server.inject({ method: 'GET', url: '/' });
       expect(response.status).toBe(200);
       expect(response.headers['content-type']).toContain('text/html');
+      expect(response.headers['content-security-policy']).toContain("script-src 'none'");
       expect(response.body).toContain('<header');
       expect(response.body).toContain('<footer');
       expect(response.body).toContain('What is included');
+      expect(response.body).toContain('<link rel="stylesheet" href="/assets/styles.css">');
+      expect(response.body).not.toContain('<style');
+      expect(response.body).not.toContain(' style=');
+      expect(response.body).not.toContain('<script');
+    } finally {
+      await app.db.close();
+    }
+  });
+
+  it('serves the demo stylesheet for the strict CSP', async () => {
+    const app = await createTestApp({ view });
+    try {
+      const response = await app.server.inject({ method: 'GET', url: '/assets/styles.css' });
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toContain('text/css');
+      expect(response.body).toContain('.site-header');
     } finally {
       await app.db.close();
     }

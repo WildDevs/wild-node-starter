@@ -17,18 +17,20 @@ A `Permissions-Policy` header disables camera, microphone, geolocation,
 payment, USB, sensors and interest cohorts. `X-Powered-By` is disabled (Express)
 or never set (Fastify).
 
-Content-Security-Policy is configurable through `CSP_MODE`:
+Content-Security-Policy is enforced by default (`CSP_MODE=enforce`). The policy
+has no inline allowances:
 
-- `report-only` (default): the policy is sent as
-  `Content-Security-Policy-Report-Only`; nothing is blocked while you verify
-  pages.
-- `enforce`: the policy is enforced. The demo views only need `'self'` plus
-  inline style attributes, which the policy allows explicitly.
-- `off`: no CSP header.
+- `script-src 'none'` and `script-src-attr 'none'` (the demo ships no
+  JavaScript; adopters add their bundle and adjust the policy)
+- `style-src 'self'`, `style-src-attr 'none'`
+- `default-src 'self'`, `connect-src 'self'`, `img-src 'self' data:`,
+  `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`,
+  `object-src 'none'`
+- `upgrade-insecure-requests` in production
 
-Directives: `default-src`, `base-uri`, `connect-src`, `font-src`,
-`form-action`, `frame-ancestors`, `img-src`, `object-src`, `script-src`,
-`script-src-attr`, `style-src`, and `upgrade-insecure-requests` in production.
+`report-only` and `off` remain available for migrations. The demo views load a
+linked stylesheet from `/assets/styles.css`; they contain no inline `<style>`
+blocks, `style=` attributes or scripts, so the strict policy holds.
 
 HSTS is emitted only when `NODE_ENV=production` (6 months, includeSubDomains,
 no preload).
@@ -41,16 +43,29 @@ methods are GET/POST/PUT/PATCH/DELETE/OPTIONS and the allowed headers are
 `content-type` and `authorization`. Preflight responses are cached for ten
 minutes.
 
-## Cross-origin write guard
+## Cross-origin guard and CSRF
 
-Every unsafe method (POST, PUT, PATCH, DELETE) with an `Origin` or `Referer`
-header must match either the request host or an entry in `CORS_ORIGINS`.
-Mismatches get `403 application/problem+json` before validation or business
-logic. Requests without either header (CLI clients, server-to-server) are
-allowed; browsers always send `Origin` for unsafe methods. This blocks CSRF
-and login CSRF without a token round-trip; combine it with `SameSite=Lax`
-session cookies (already the default) and do not expose the API with
-`AUTH_MODE=allow-all` in production.
+Unsafe methods (POST, PUT, PATCH, DELETE) pass two independent checks:
+
+1. Origin/Referer must match the request host or an entry in `CORS_ORIGINS`.
+   Requests without either header (CLI clients, server-to-server) are allowed.
+2. CSRF tokens are mandatory when `AUTH_MODE=session`:
+   - Before login, `GET /api/v1/auth/csrf` returns a random token and stores
+     its HMAC signature in an HttpOnly cookie. Unsafe requests must echo the
+     token in `x-csrf-token`; this signed double-submit challenge protects the
+     login endpoint itself.
+   - After login, the required header is an HMAC of the opaque session token
+     bound to the session cookie (session-bound synchronizer token). It changes
+     per session and cannot be forged without `CSRF_SECRET`; `/auth/me` and the
+     login response return it as `csrfToken` and `x-csrf-token`.
+   - `Sec-Fetch-Site: cross-site` is rejected before token verification.
+
+`CSRF_SECRET` (>= 32 characters) signs the tokens. A random per-process secret
+is generated in development and test; production with session auth refuses to
+start without an explicit secret. Share the same secret across PM2 instances so
+session-bound tokens validate on every worker. Token comparison is
+constant-time, and the CSRF cookie is HttpOnly with `SameSite=Lax`; browsers
+never need to read it because the token is delivered in the response body.
 
 ## Rate limits and timeouts
 
@@ -74,7 +89,9 @@ numeric hop count.
 ## Production checklist
 
 - `NODE_ENV=production`, `AUTH_MODE=session`, strong admin passwords.
-- `CSP_MODE=enforce` after checking the report-only output.
+- `CSRF_SECRET` set to at least 32 random characters and identical across
+  workers.
+- `CSP_MODE=enforce` (the default) and no inline scripts/styles in your pages.
 - `TRUST_PROXY` set to the actual proxy topology.
 - Durable rate-limit store if you run multiple instances (replace the in-memory
   store; the interface is adapter-local today).

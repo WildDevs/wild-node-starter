@@ -191,6 +191,31 @@
         ]
       }
     },
+    "/api/v1/auth/csrf": {
+      "get": {
+        "operationId": "get_api_v1_auth_csrf",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Validation failed (application/problem+json)"
+          },
+          "401": {
+            "description": "Unauthorized (application/problem+json)"
+          },
+          "403": {
+            "description": "Forbidden (application/problem+json)"
+          },
+          "404": {
+            "description": "Not found (application/problem+json)"
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "post_api_v1_auth_login",

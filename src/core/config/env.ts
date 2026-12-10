@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { z } from 'zod';
 
 /**
@@ -51,7 +53,8 @@ const envSchema = z
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(10),
     LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(86400000).default(900000),
-    CSP_MODE: z.enum(cspModes).default('report-only'),
+    CSP_MODE: z.enum(cspModes).default('enforce'),
+    CSRF_SECRET: z.string().min(32).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.DATABASE_DIALECT !== 'sqlite' && !env.DATABASE_URL) {
@@ -59,6 +62,13 @@ const envSchema = z
         code: 'custom',
         path: ['DATABASE_URL'],
         message: `DATABASE_URL is required when DATABASE_DIALECT is "${env.DATABASE_DIALECT}"`,
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.AUTH_MODE === 'session' && !env.CSRF_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CSRF_SECRET'],
+        message: 'CSRF_SECRET (>= 32 characters) is required in production with AUTH_MODE=session',
       });
     }
   });
@@ -86,6 +96,7 @@ export interface AppConfig {
   readonly loginRateLimitMax: number;
   readonly loginRateLimitWindowMs: number;
   readonly cspMode: CspMode;
+  readonly csrfSecret: string;
 }
 
 export class ConfigError extends Error {
@@ -138,5 +149,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     loginRateLimitMax: env.LOGIN_RATE_LIMIT_MAX,
     loginRateLimitWindowMs: env.LOGIN_RATE_LIMIT_WINDOW_MS,
     cspMode: env.CSP_MODE,
+    csrfSecret: env.CSRF_SECRET ?? randomBytes(32).toString('hex'),
   });
 }

@@ -70,11 +70,12 @@ suite.
 The hardened baseline is documented in `docs/architecture/security.md` and
 shared by both HTTP adapters:
 
-- helmet headers (CSP configurable via `CSP_MODE=report-only|enforce|off`,
-  HSTS in production, frame denial, nosniff, no-referrer, Permissions-Policy)
+- helmet headers (CSP enforced by default without inline allowances, HSTS in
+  production, frame denial, nosniff, no-referrer, Permissions-Policy)
 - CORS allowlist via `CORS_ORIGINS` (empty disables CORS)
-- cross-origin guard on POST/PUT/PATCH/DELETE (`Origin`/`Referer` must match
-  the host or an allowlisted origin)
+- cross-origin guard on POST/PUT/PATCH/DELETE plus CSRF tokens: signed
+  challenge before login, session-bound token afterwards, `Sec-Fetch-Site`
+  rejection, `CSRF_SECRET` required in production
 - global rate limit plus a tighter login limit (429 as problem+json)
 - configurable `TRUST_PROXY` and `REQUEST_TIMEOUT_MS`
 - HttpOnly/SameSite=Lax session cookies, SHA-256 token hashes, argon2id
