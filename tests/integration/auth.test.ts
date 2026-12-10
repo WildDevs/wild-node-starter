@@ -182,4 +182,20 @@ describe('session auth integration', () => {
       await app.db.close();
     }
   });
+
+  it('locks an account after five failed logins', async () => {
+    const app = await createTestApp({ authMode: 'session' });
+    try {
+      await app.db.seed();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const failed = await login(app, 'admin@example.com', 'wrong-password-1!');
+        expect(failed.status).toBe(401);
+      }
+      const locked = await login(app, 'admin@example.com', 'admin-dev-password');
+      expect(locked.status).toBe(429);
+      expect(locked.json<{ detail: string }>().detail).toContain('Too many failed sign-in attempts');
+    } finally {
+      await app.db.close();
+    }
+  });
 });

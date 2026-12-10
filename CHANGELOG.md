@@ -8,6 +8,9 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Login lockout derived from the audit trail: five failed sign-ins per account
+  within 15 minutes block further attempts with 429 until the window clears;
+  successful logins reset the counter. Shared across workers, no extra table.
 - Password policy for operator-created accounts: minimum 12 characters,
   at least three of lowercase/uppercase/digit/symbol, rejection of common
   passwords, repeated characters and account-identifying substrings; enforced

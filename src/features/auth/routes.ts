@@ -8,6 +8,8 @@ import { defineRoute, type RouteDefinition } from '../../core/ports/http.js';
 import type { RateLimitOptions } from '../../core/security.js';
 import type { AuditService } from '../audit/service.js';
 import { requestAuditMeta } from '../audit/request-meta.js';
+import { AppError } from '../../core/errors.js';
+import { isLockedOut } from './lockout.js';
 import {
   CSRF_COOKIE,
   csrfForSession,
@@ -69,6 +71,11 @@ export function authRoutes(deps: {
       rateLimit: deps.loginRateLimit,
       handler: async (request) => {
         let result;
+        if (deps.audit !== undefined && (await isLockedOut(deps.audit, request.body.email))) {
+          throw new AppError('RATE_LIMITED', {
+            detail: 'Too many failed sign-in attempts; try again later.',
+          });
+        }
         try {
           result = await deps.service.login(request.body.email, request.body.password);
         } catch (error) {
@@ -77,6 +84,9 @@ export function authRoutes(deps: {
             action: 'auth.login',
             outcome: 'failure',
             reason: 'invalid credentials',
+            targetType: 'email',
+            targetId: request.body.email.trim().toLowerCase(),
+            metadata: { email: request.body.email.trim().toLowerCase() },
             ...requestAuditMeta(request),
           });
           throw error;
@@ -87,6 +97,8 @@ export function authRoutes(deps: {
           actorType: 'user',
           action: 'auth.login',
           outcome: 'success',
+          targetType: 'email',
+          targetId: request.body.email.trim().toLowerCase(),
           ...requestAuditMeta(request),
         });
         return {
