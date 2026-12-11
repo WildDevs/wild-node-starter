@@ -2,12 +2,41 @@
 
 [![ci](https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.wild-devs.net)
 
 A production-minded Node.js and TypeScript starting point that you copy, own
 and adapt. Pick Fastify or Express, one of five database layers, a view engine
 if you need HTML, and optional RBAC. The scaffold keeps only the code for your
 choice and leaves you with a small, typed application instead of a framework
 dependency.
+
+Built by [Wild Devs](https://wild-devs.net). Join the
+[Discord](https://discord.wild-devs.net) for questions and feedback; new
+contributors start with [CONTRIBUTING.md](CONTRIBUTING.md) and
+[good first issues](https://github.com/WildDevs/wild-node-starter/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
+
+## Quick start
+
+Node.js 24+ and npm are the only local requirements.
+
+```bash
+git clone https://github.com/WildDevs/wild-node-starter.git my-app
+cd my-app
+./scripts/setup.sh                 # choose HTTP, database, views, RBAC
+npm install
+npm run db:migrate
+npm run dev
+curl -s http://127.0.0.1:3000/healthz
+```
+
+The wizard explains every choice and recommends a default. On Windows, run
+`./scripts/setup.ps1` instead. The mounted demo is available at
+`http://127.0.0.1:3000/` when you select a view engine.
+
+![The mounted Wild Node Starter demo page](docs/assets/demo-home.png)
+
+_This is the actual mounted demo, not a mockup. Run the quick start and open
+`/` to see the same page with your project name._
 
 ```text
 HTTP:      Fastify 5 or Express 5
@@ -63,6 +92,21 @@ platform. It is a deliberate starting point that stays small enough to read.
   dialect containers, view engines, PM2, security scans, SBOM and releases.
 - ADRs, architecture notes and a setup wizard that explains its choices.
 
+## Agent-ready
+
+The codebase is deliberately legible to coding agents: typed ports, one
+composition root, ADRs and no hidden generated layer. If you use Claude Code,
+Codex, Cursor, Copilot or a similar tool, vendor the optional instruction layer
+from [wild-agentic-starter](https://github.com/WildDevs/wild-agentic-starter):
+
+```bash
+node scripts/add-agent-kit.mjs --source ../wild-agentic-starter
+node scripts/add-agent-kit.mjs --check   # detect drift against .agent-kit.json
+```
+
+It adds `AGENTS.md`, `docs/rules`, `docs/ai` and the tool bridges. Only the
+instruction layer is copied; the kit's forge CI and issue templates stay out.
+
 ## Requirements
 
 - Node.js 24 or newer
@@ -70,34 +114,12 @@ platform. It is a deliberate starting point that stays small enough to read.
 - Optional: Docker for container deployments and PostgreSQL/MySQL containers
 - Optional: PM2 for native production deployment
 
-## Quick start
+## Ways to start
 
-### 1. Interactive wizard
+The quick start above is the five-line path. These variants skip the wizard or
+fit a multi-project workflow.
 
-Clone or copy the template, then run the shell wizard:
-
-```bash
-git clone <your-fork-url> my-app
-cd my-app
-./scripts/setup.sh
-```
-
-The wizard asks for the project name and slug, HTTP framework, database
-layer/ORM, database dialect, RBAC, views, port and package manager. It shows a
-recommended default for each question. On Windows, use `./scripts/setup.ps1`.
-
-After the wizard:
-
-```bash
-npm install
-npm run db:migrate
-npm run dev
-```
-
-The API listens on `http://127.0.0.1:3000` by default. `GET /healthz` reports
-liveness and `GET /readyz` reports database readiness.
-
-### 2. Explicit stack, no questions
+### 1. Explicit stack, no questions
 
 ```bash
 ./scripts/setup.sh --name "My App" --slug my-app \
@@ -108,7 +130,7 @@ The mounted project contains only Express, Kysely and EJS. Removed adapters,
 their dependencies and their adapter-specific tests are pruned; the code that
 remains still passes typecheck, lint and the test suite.
 
-### 3. A tested preset
+### 2. A tested preset
 
 Profiles are CI fixtures for common choices:
 
@@ -116,7 +138,7 @@ Profiles are CI fixtures for common choices:
 ./scripts/setup.sh --name "My App" --slug my-app --profile fastify-sequelize-rbac
 ```
 
-### 4. Scaffold several projects from a checkout (preview)
+### 3. Scaffold several projects from a checkout (preview)
 
 The CLI is usable from a template checkout today and is not published on npm
 yet:
@@ -443,16 +465,8 @@ and no automatic upgrade path. When upstream changes matter, compare the
 relevant files or commits and merge them manually. The ADRs and the changelog
 are written to make those comparisons understandable.
 
-The optional [wild-agentic-starter](https://github.com/WildDevs/wild-agentic-starter)
-instruction layer can be vendored into a project:
-
-```bash
-node scripts/add-agent-kit.mjs --source ../wild-agentic-starter
-node scripts/add-agent-kit.mjs --check
-```
-
-Only the instruction layer is copied; its forge CI and issue templates stay
-out.
+For the optional coding-agent instruction layer, see
+[Agent-ready](#agent-ready).
 
 ## Releases
 
@@ -470,6 +484,14 @@ checkout with the CLI or `setup.sh`; profiles remain the release presets.
 - [CHANGELOG.md](CHANGELOG.md) for changes
 - [CONTRIBUTING.md](CONTRIBUTING.md) for the local workflow and review gates
 - [packages/wild-node-starter/README.md](packages/wild-node-starter/README.md) for the CLI
+
+## Community and contributing
+
+Built by [Wild Devs](https://wild-devs.net). Join the
+[Discord](https://discord.wild-devs.net) for questions, feedback and show and
+tell. Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md), then
+look for [good first issues](https://github.com/WildDevs/wild-node-starter/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+or open an issue with a concrete use case.
 
 ## License
 
