@@ -1,8 +1,16 @@
 # Wild Node Starter
 
-[![ci](https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.wild-devs.net)
+<div align="center">
+
+<img src="docs/assets/hero-node.svg" alt="Wild Node Starter banner" width="900">
+
+<p><strong>One starter. Your stack.</strong></p>
+
+<a href="https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml"><img src="https://github.com/WildDevs/wild-node-starter/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+<a href="https://discord.wild-devs.net"><img src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
+
+</div>
 
 A production-minded Node.js and TypeScript starting point that you copy, own
 and adapt. Pick Fastify or Express, one of five database layers, a view engine
@@ -484,6 +492,16 @@ checkout with the CLI or `setup.sh`; profiles remain the release presets.
 - [CHANGELOG.md](CHANGELOG.md) for changes
 - [CONTRIBUTING.md](CONTRIBUTING.md) for the local workflow and review gates
 - [packages/wild-node-starter/README.md](packages/wild-node-starter/README.md) for the CLI
+
+## Wild Starters
+
+Part of the Wild Devs starter series. Each starter is independent, copyable and
+owned by the project that uses it.
+
+- [Wild Agentic Starter](https://github.com/WildDevs/wild-agentic-starter) - one ruleset that every coding agent reads.
+- [Wild Node Starter](https://github.com/WildDevs/wild-node-starter) - a production-minded Node.js and TypeScript stack.
+- [Wild Node MCP Starter](https://github.com/WildDevs/wild-node-mcp-starter) - a secure TypeScript MCP server.
+- [Wild Python MCP Starter](https://github.com/WildDevs/wild-python-mcp-starter) - a secure Python MCP server.
 
 ## Community and contributing
 
