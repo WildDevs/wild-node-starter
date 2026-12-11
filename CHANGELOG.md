@@ -122,6 +122,14 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - `docs/architecture/composition.md` now spells out the Controller, Service,
   Repository layering (option a) including the model and view boundaries.
 
+### Fixed
+
+- The CLI no longer forces `views none` and `auth allow-all` when a profile is
+  selected. Profile-provided views and auth now survive unless `--views` or
+  `--auth` explicitly override them.
+- The demo feature list now reflects both HTTP adapters, all five database
+  adapters and PM2 deployment instead of the old Fastify/Sequelize-only copy.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added

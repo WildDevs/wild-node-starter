@@ -16,11 +16,12 @@ export interface PagesDependencies {
 
 const FEATURES: readonly string[] = [
   'TypeScript strict with native ESM',
-  'Fastify 5 with JSON Schema validation',
-  'Sequelize 6 on SQLite, Postgres, MySQL and MariaDB',
+  'Fastify 5 or Express 5 behind one typed HTTP port',
+  'Five database adapters: Sequelize, Kysely, Drizzle, TypeORM, Prisma',
   'Cookie sessions and RBAC (opt-in)',
   'problem+json errors and generated OpenAPI',
   'Ports and adapters with feature slices',
+  'CI, Docker and native PM2 deployment',
 ];
 
 function htmlResponse(html: string): {

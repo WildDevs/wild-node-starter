@@ -196,8 +196,8 @@ Options:
   let dbUrl = options['db-url'];
   let port = options.port ?? '3000';
   let pm = options.pm ?? 'npm';
-  let authMode = options.auth ?? 'allow-all';
-  let views = options.views ?? 'none';
+  let authMode = options.auth;
+  let views = options.views;
   let profile = options.profile;
   let http = options.http;
   let db = options.db;
@@ -251,29 +251,38 @@ Options:
           'sequelize',
         );
       }
-      const rbac = await askYesNo('Do you need login, roles and permissions (RBAC)?', false);
-      const wantsViews = await askYesNo('Do you want HTML pages rendered by a view engine?', false);
-      views = wantsViews
-        ? await askChoice(
-            'View engine',
-            [
-              ['ejs', 'recommended, simple and familiar'],
-              ['eta', 'fast, EJS-like'],
-              ['twig', 'Twig syntax'],
-              ['dot', 'minimal templating'],
-              ['jsx', 'Preact components'],
-            ],
-            'ejs',
-          )
-        : 'none';
+      if (authMode === undefined) {
+        const rbac = await askYesNo('Do you need login, roles and permissions (RBAC)?', false);
+        authMode = rbac ? 'session' : 'allow-all';
+      }
+      if (views === undefined) {
+        const wantsViews = await askYesNo('Do you want HTML pages rendered by a view engine?', false);
+        views = wantsViews
+          ? await askChoice(
+              'View engine',
+              [
+                ['ejs', 'recommended, simple and familiar'],
+                ['eta', 'fast, EJS-like'],
+                ['twig', 'Twig syntax'],
+                ['dot', 'minimal templating'],
+                ['jsx', 'Preact components'],
+              ],
+              'ejs',
+            )
+          : 'none';
+      }
       if (dialect === undefined) {
         dialect = await askChoice('Database dialect', dialectChoices(db), defaultDialect(db));
       }
       if (dialect !== 'sqlite' && dbUrl === undefined) dbUrl = await ask('Database URL', '');
       port = options.port ?? (await ask('HTTP port', '3000'));
       pm = options.pm ?? (await askChoice('Package manager', [['npm', 'recommended'], ['pnpm'], ['yarn', 'experimental'], ['bun', 'experimental']], 'npm'));
-      authMode = rbac ? 'session' : 'allow-all';
     }
+  }
+
+  if (profile === undefined) {
+    views = views ?? 'none';
+    authMode = authMode ?? 'allow-all';
   }
 
   if (profile !== undefined && !profiles.includes(profile)) {
@@ -288,8 +297,8 @@ Options:
   if (profile !== undefined && dialect === undefined) dialect = 'sqlite';
   if (db !== undefined && dialect === undefined) dialect = defaultDialect(db);
   if (!DIALECTS.includes(dialect)) fail(`unknown dialect: ${dialect}`);
-  if (!VIEW_ENGINES.includes(views)) fail(`unknown views engine: ${views}`);
-  if (!AUTH_MODES.includes(authMode)) fail(`unknown auth mode: ${authMode}`);
+  if (views !== undefined && !VIEW_ENGINES.includes(views)) fail(`unknown views engine: ${views}`);
+  if (authMode !== undefined && !AUTH_MODES.includes(authMode)) fail(`unknown auth mode: ${authMode}`);
   if (db !== undefined && !DB_DIALECTS[db].includes(dialect)) {
     fail(`${db} does not support dialect ${dialect} (have: ${DB_DIALECTS[db].join(', ')})`);
   }
@@ -315,10 +324,8 @@ Options:
       port,
       '--pm',
       pm,
-      '--auth',
-      authMode,
-      '--views',
-      views,
+      ...(authMode === undefined ? [] : ['--auth', authMode]),
+      ...(views === undefined ? [] : ['--views', views]),
       ...(dbUrl === undefined ? [] : ['--db-url', dbUrl]),
       '--reinit-git',
     ],
@@ -331,7 +338,7 @@ Options:
   }
 
   console.log(`\nCreated ${name} in ${target}`);
-  console.log(`Stack: ${profile ?? `${http} + ${db}`}, auth ${authMode}, views ${views}, dialect ${dialect}`);
+  console.log(`Stack: ${profile ?? `${http} + ${db}`}, auth ${authMode ?? 'from profile'}, views ${views ?? 'from profile'}, dialect ${dialect}`);
   console.log('Next steps:');
   console.log(`  cd ${path.relative(process.cwd(), target) || '.'}`);
   if (!options.install) console.log(`  ${pm} install`);
