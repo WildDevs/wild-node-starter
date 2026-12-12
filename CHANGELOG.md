@@ -122,6 +122,12 @@ project versions with [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - `docs/architecture/composition.md` now spells out the Controller, Service,
   Repository layering (option a) including the model and view boundaries.
 
+### Changed
+
+- Refreshed the Fastify 5.12.9 and ESLint 10.17.0 patch pins and added a
+  `uuid` 11.1.1 override to clear the moderate Sequelize advisory. Prisma and
+  TypeScript remain on their existing pins.
+
 ### Fixed
 
 - The CLI no longer forces `views none` and `auth allow-all` when a profile is

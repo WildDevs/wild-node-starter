@@ -97,7 +97,7 @@
     "eta": "4.6.1",
     "express": "5.3.0",
     "express-rate-limit": "8.7.6",
-    "fastify": "5.12.8",
+    "fastify": "5.12.9",
     "helmet": "9.0.0",
     "kysely": "0.29.9",
     "mariadb": "3.5.5",
@@ -127,7 +127,7 @@
     "@types/pg": "8.23.1",
     "@types/twig": "1.12.17",
     "@vitest/coverage-v8": "5.1.2",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "pino-pretty": "13.2.0",
     "pm2": "7.1.4",
     "prettier": "3.10.2",
@@ -141,6 +141,7 @@
     "tar": "^8.1.7",
     "minimatch": "^11.0.12",
     "deepmerge-ts": "^8.0.2",
-    "effect": "^3.22.6"
+    "effect": "^3.22.6",
+    "uuid": "^11.1.1"
   }
 }
