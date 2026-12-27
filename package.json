@@ -130,7 +130,7 @@
     "eslint": "10.17.0",
     "pino-pretty": "13.2.0",
     "pm2": "7.1.4",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "prisma": "6.19.3",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
