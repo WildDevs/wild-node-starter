@@ -83,7 +83,7 @@
   "dependencies": {
     "@fastify/cors": "11.4.3",
     "@fastify/helmet": "13.2.1",
-    "@fastify/rate-limit": "11.3.0",
+    "@fastify/rate-limit": "11.3.1",
     "@prisma/client": "6.19.3",
     "@sinclair/typebox": "0.34.52",
     "ajv": "8.20.0",
