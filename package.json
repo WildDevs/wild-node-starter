@@ -86,7 +86,7 @@
     "@fastify/rate-limit": "11.3.0",
     "@prisma/client": "6.19.3",
     "@sinclair/typebox": "0.34.52",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
     "argon2": "0.45.3",
     "better-sqlite3": "13.2.0",
